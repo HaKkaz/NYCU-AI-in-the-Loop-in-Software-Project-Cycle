@@ -12,7 +12,7 @@ Repository: https://github.com/HaKkaz/NYCU-AI-in-the-Loop-in-Software-Project-Cy
 ## Collaboration evidence
 
 - [`COLLABORATION_EVIDENCE.md`](COLLABORATION_EVIDENCE.md): per-member PR/review evidence and contributor-graph link
-- [`WALKING_SKELETON.md`](WALKING_SKELETON.md): status of the required end-to-end artifact
+- [`WALKING_SKELETON.md`](WALKING_SKELETON.md): integration PR #23 and remaining merge evidence
 - [`MERGE_DAY.md`](MERGE_DAY.md): observed merge sequence, checks and outstanding work
 - [`../../DECISIONS.md`](../../DECISIONS.md): decisions and code-steward assignments
 
@@ -21,4 +21,4 @@ Repository: https://github.com/HaKkaz/NYCU-AI-in-the-Loop-in-Software-Project-Cy
 - [`../../AI_USAGE_GUIDELINES.md`](../../AI_USAGE_GUIDELINES.md)
 - [`../ai/`](../ai/)
 
-The product has no runtime AI interaction. Therefore a product system prompt (`CLAUDE.md`) and a runtime prompt test suite are not applicable. AI-assisted development remains disclosed through the files above.
+The product has no runtime AI interaction. Therefore a product system prompt (`CLAUDE.md`) and a runtime prompt test suite are not applicable. Team decisions remain human-owned; AI-assisted implementation and drafting are disclosed through the files above.

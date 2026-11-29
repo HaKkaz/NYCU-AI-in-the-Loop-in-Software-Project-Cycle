@@ -14,17 +14,18 @@ The current implementation was built in reviewed slices:
 - transition rules: #21; and
 - transactional link store: #22.
 
-These slices are merged and individually tested. They do not yet form a full walking skeleton because `main` has no product HTTP routes. The mock frontend cannot share state between two people.
+These slices are merged and individually tested. Integration PR #23 adds the missing HTTP adapter and an automated Alice/Bob create-and-confirm path through one SQLite database.
 
 ## Status
 
-No PR is represented here as a completed end-to-end walking-skeleton artifact. PR #22 completed the store layer, but the HTTP routes that connect it to the frontend remain absent.
+PR #23 is the walking-skeleton integration candidate. Its code meets the minimum technical path, but this document does not call it a merged artifact until the designated steward reviews it and GitHub records the merge into `main`.
 
 ## Completion criteria
 
-A future integration PR can become the artifact when it:
+PR #23 becomes the completed artifact when it:
 
 1. exposes `GET /api/timeline`, `POST /api/links` and `PATCH /api/links/{id}`;
 2. uses one SQLite database for two browser sessions;
-3. records participation from all four members; and
-4. includes a fresh-clone run result and the exact test/smoke commands used.
+3. receives a review from its designated code steward, milktea7654;
+4. is merged into `main`; and
+5. records a fresh-clone manual run result alongside the automated integration test.

@@ -17,15 +17,16 @@ The #18 branch merged current `main` and retained both the existing backend/data
 
 - frontend `npm test`: 54 tests passed
 - frontend `npm run build`: passed
-- backend `python -m pytest` after #22 and installing declared dependencies: 38 tests passed
+- backend `python -m pytest` on the integration branch: 40 tests and 107 subtests passed
+- Vite-proxy smoke check: Alice created a pending link, Bob confirmed it, and a later timeline request returned both history events
 - repository inspection: the link composer, link status area, frontend API clients, migrations and transition module are all present on `main`
 
-## Unresolved integration
+## Integration follow-up
 
-The merge produced a stable repository containing both major layers, but it did not create product routes between them. The following remain after this merge record:
+The original merge day produced a stable repository containing both major layers but not the product routes between them. PR #23 now supplies those routes, the link-update transaction and the automated two-actor path. The following process/evaluation work remains:
 
-- expose the merged link store and state machine through the three product endpoints;
-- verify a shared two-browser flow; and
+- receive milktea7654's steward review and merge #23;
+- verify the shared flow manually in two browser sessions from a fresh clone; and
 - run outside-team user sessions.
 
 ## Participation evidence boundary

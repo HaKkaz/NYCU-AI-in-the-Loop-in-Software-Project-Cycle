@@ -6,9 +6,9 @@ Repository: https://github.com/HaKkaz/NYCU-AI-in-the-Loop-in-Software-Project-Cy
 
 ## Summary
 
-Group 13 has merged substantive frontend, database and backend-domain work from all four members. The frontend can demonstrate the intended interaction against a browser-local mock, and its request/response shapes match the documented API contract. The database schema, migrations and state-transition rules are implemented and tested.
+Group 13 has merged substantive frontend, database and backend-domain work from all four members. The CP2 integration branch now connects the React client to FastAPI and SQLite through the documented API contract. The database schema, migrations, state-transition rules and two-actor API flow are implemented and tested.
 
-The submission does **not** claim a complete shared prototype. As of this status record, FastAPI has startup/schema validation and the transactional link store from merged PR #22, but no product routes for `GET /api/timeline`, `POST /api/links` or `PATCH /api/links/{id}`. A browser using the mock cannot share state with a second browser.
+The minimum shared prototype exposes `GET /api/timeline`, `POST /api/links` and `PATCH /api/links/{id}`. Two sessions can create and review the same persisted link. Decision and PR records are a checked-in CP2 snapshot, so this is not yet live GitHub synchronization.
 
 ## Completed and verified
 
@@ -19,23 +19,23 @@ The submission does **not** claim a complete shared prototype. As of this status
 - versioned SQLite migrations and link/event schema (#15, #16, #17)
 - pure link state machine and permission rules (#21)
 - transactional link creation/read store (#22)
+- link listing, atomic state updates and the three FastAPI product routes (integration PR #23)
 - frontend automated tests: 54 passed
 - frontend production build: passed
-- backend automated tests on `main`: 38 passed
+- backend automated tests on the integration branch: 40 tests and 107 subtests passed
 
-## Not completed by the cutoff
+## Remaining limitations
 
-- real product HTTP routes
-- frontend-to-SQLite end-to-end integration
-- shared two-browser/two-person interaction
-- a merged walking-skeleton PR that establishes the full path
+- live GitHub and `DECISIONS.md` ingestion instead of the checked-in snapshot
+- a fresh manual two-human browser session (the automated two-actor HTTP flow is complete)
+- merge of integration PR #23 into `main`
 - two external user-testing sessions
 - the baseline-versus-dashboard comparison in `EVALUATION_PLAN.md`
 
 ## AI applicability
 
-Project Trace has no runtime AI component. AI assisted development and documentation, as disclosed in PR descriptions and `docs/ai/`. The CP2 runtime system-prompt and prompt-test-suite requirements are therefore not applicable; the development-use guidelines remain applicable and are included.
+Project Trace has no runtime AI component. Team discussion established the product scope, responsibilities and recorded design choices; AI assisted implementation, testing and document drafting, as disclosed in PR descriptions and `docs/ai/`. The CP2 runtime system-prompt and prompt-test-suite requirements are therefore not applicable; the development-use guidelines remain applicable and are included.
 
 ## Next milestone
 
-The next build step is to expose the merged store and state machine through the three product routes, then run the create/confirm flow from two browsers against one SQLite database. External user sessions should follow only after that flow works from a fresh clone.
+The next process step is for milktea7654 to review PR #23 and merge it, followed by a fresh manual two-browser run. The next evaluation step is two outside-team usability sessions; their actual observations must then be added to the design rationale.

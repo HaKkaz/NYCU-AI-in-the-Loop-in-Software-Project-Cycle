@@ -44,11 +44,13 @@ Alternative rejected: PostgreSQL, which adds an external service without a CP2-s
 
 ## Inputs that shaped the design
 
-The implemented decisions were shaped by internal dogfooding, product-spec review and PR review discussions. Examples include stable PR identifiers, preserving comment drafts across polling, separating link status from content and making destructive withdrawal consequences explicit.
+The team first agreed on the Python/JavaScript split, SQLite persistence, timeline endpoint and decision-to-PR link workflow, then divided ownership across backend, database and two frontend contributors. The implemented decisions were refined through product-spec review, internal dogfooding and PR review discussion. Examples include stable PR identifiers, preserving comment drafts across polling, separating link status from content and making destructive withdrawal consequences explicit.
+
+AI tools helped turn these agreed directions into code, tests and document drafts. They did not replace the team's ownership of the problem, role split or acceptance decisions; assistance is itemized under `docs/ai/` and in PR descriptions.
 
 ## External-user testing status
 
-The CP2 requirement asks for findings from at least two sessions with users outside the team. Those sessions were **not conducted before this status record** because the real multi-browser API path was not complete. No external-user quotations, timings or findings are claimed here.
+The CP2 requirement asks for findings from at least two sessions with users outside the team. Those sessions were **not conducted before this status record**. No external-user quotations, timings or findings are claimed here.
 
 Planned sessions after integration:
 

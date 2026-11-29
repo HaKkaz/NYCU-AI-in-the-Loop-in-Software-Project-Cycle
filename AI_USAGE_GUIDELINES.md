@@ -44,6 +44,7 @@ Failed tests, unverified browser behavior, incomplete integrations and missing u
 - `docs/ai/link-transitions.md` records AI assistance for the backend link state machine.
 - `docs/ai/link-store.md` records AI assistance for the transactional link store.
 - `docs/ai/link-frontend.md` records AI assistance for PRs #18 and #19 and for review drafting.
+- `docs/ai/cp2-integration.md` records AI assistance for the minimum FastAPI/SQLite integration and evidence update.
 - `docs/ai/cp2-submission-docs.md` records the CP2 submission-document audit and its evidence boundary.
 - PR descriptions for #12, #13, #15–#19 and #21 contain implementation and verification evidence.
 
