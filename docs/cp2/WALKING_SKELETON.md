@@ -1,6 +1,6 @@
 # Walking-Skeleton Coordination Record
 
-Date: 2026-11-29
+Date: 2026-11-20
 Artifact: integration PR #23
 
 ## Session goal
