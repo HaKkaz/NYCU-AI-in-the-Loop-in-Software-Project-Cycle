@@ -2,6 +2,11 @@
 
 Owner: 鄭武謙 (milktea7654). Every entry below used Claude Opus 5.5 (Anthropic), run as an agent that could read and edit the local repository, read the CP2 page, run `npm` and `pytest`, and use GitHub in milktea7654's browser.
 
+Fields follow `AI_USAGE_GUIDELINES.md` section 2: the prompt, the model, what was kept or changed, who used AI for which task, and who reviews the result. The course pages do not prescribe a log format.
+
+- Used AI: milktea7654, for the link frontend (#18, #19) and for drafting the code reviews of #12, #13 and #17.
+- Reviews the result: u7chi, code steward for #18 and #19 (review requested on both PRs).
+
 ## Prompt · 2026-11-29
 
 Restatement of my original, shorter request (it gave the CP2 page, the repository and the team's task split table), written out as the task the agent carried out:
@@ -54,6 +59,10 @@ Restatement of my original, shorter request (it gave the CP2 page, the repositor
 
 - The AI read each diff, ran the tests (`npm test` and build for #12 and #13, `pytest` for #17: 20 passed), drafted the review text, and submitted it as an approval from milktea7654's account at my request.
 - Corrected before submitting #17: the timestamp suggestion first said `%S.%fZ` "with milliseconds". Python's `%f` is microseconds, so the text was changed to "the same millisecond format as the SQL defaults".
+
+## Intent–output gap
+
+The AI could build and test the link features against a mock that follows the spec, but it could not run the real two-person flow, because the backend link routes are not on `main` yet. It also could not supply the human parts of the process: u7chi's review of #18 and #19, and the team's decision on when to merge #12 and #13.
 
 ## Not done by the AI
 
