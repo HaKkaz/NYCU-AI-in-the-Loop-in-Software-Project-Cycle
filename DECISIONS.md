@@ -58,3 +58,17 @@
 **Led by:** 鄭武謙 (milktea7654)
 **PR:** #19
 **Code steward:** u7chi
+
+## 2026-11-29 — Merge the stacked frontend PRs from foundation to link status
+**What:** Merge #12, #13, #18 and #19 into `main` in dependency order, retaining a distinct reviewed PR for the timeline data layer, timeline UI, drag-to-link composer and link-status actions.
+**Why:** Each layer imports behavior from the previous layer. Updating each base to `main` after its dependency lands keeps the final diff and code-steward evidence attributable to the intended PR.
+**Alternative rejected:** Merging the top of the stack first, which would fold later features into an earlier PR and make the earlier approval stale.
+**Led by:** 鄭武謙 (milktea7654) for #12/#13 and u7chi for #18/#19
+**Evidence:** #12 and #13 were merged by milktea7654; #18 and #19 were merged by u7chi on 2026-11-29.
+
+## 2026-11-29 — Report the CP2 integration gap rather than treating the browser mock as multi-user evidence
+**What:** Submit the verified frontend, database and state-machine work while explicitly recording that the product HTTP routes and shared two-browser flow are not complete on `main` at the CP2 cutoff.
+**Why:** The browser mock demonstrates interaction logic but keeps data in one tab. It cannot establish the required two-person collaboration behavior or SQLite persistence through the frontend.
+**Alternative rejected:** Describing the mock flow as a complete two-person prototype or reporting planned external-user sessions as completed sessions.
+**Led by:** u7chi
+**Evidence:** `docs/cp2/SUBMISSION_STATUS.md`, `docs/cp2/EVALUATION_REPORT.md`, and open PR #22.
