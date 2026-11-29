@@ -71,4 +71,4 @@
 **Why:** The browser mock demonstrates interaction logic but keeps data in one tab. It cannot establish the required two-person collaboration behavior or SQLite persistence through the frontend.
 **Alternative rejected:** Describing the mock flow as a complete two-person prototype or reporting planned external-user sessions as completed sessions.
 **Led by:** u7chi
-**Evidence:** `docs/cp2/SUBMISSION_STATUS.md`, `docs/cp2/EVALUATION_REPORT.md`, and open PR #22.
+**Evidence:** `docs/cp2/SUBMISSION_STATUS.md`, `docs/cp2/EVALUATION_REPORT.md`, and merged store PR #22. The product routes remain absent.

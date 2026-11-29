@@ -11,13 +11,14 @@ The current implementation was built in reviewed slices:
 - frontend data and UI: #12, #13;
 - frontend collaboration interaction: #18, #19;
 - database schema/history: #15, #16, #17; and
-- transition rules: #21.
+- transition rules: #21; and
+- transactional link store: #22.
 
 These slices are merged and individually tested. They do not yet form a full walking skeleton because `main` has no product HTTP routes. The mock frontend cannot share state between two people.
 
 ## Status
 
-No PR is represented here as a completed end-to-end walking-skeleton artifact. PR #22 begins the missing store layer but was still open when this record was prepared.
+No PR is represented here as a completed end-to-end walking-skeleton artifact. PR #22 completed the store layer, but the HTTP routes that connect it to the frontend remain absent.
 
 ## Completion criteria
 

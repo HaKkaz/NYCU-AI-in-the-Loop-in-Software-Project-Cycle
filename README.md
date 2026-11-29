@@ -11,7 +11,7 @@ The repository currently contains:
 - a React timeline, content panel, identity input, drag-to-link composer, link status area and five-second polling;
 - a browser-only mock that supports the complete create/confirm/dispute/respond/withdraw interaction;
 - versioned SQLite migrations and link-event history constraints;
-- a tested Python link state machine; and
+- a tested Python link state machine and transactional link store; and
 - automated frontend and backend tests.
 
 The real FastAPI product routes are **not on `main` as of 2026-11-29**. `GET /api/timeline`, `POST /api/links` and `PATCH /api/links/{id}` still need to expose the backend through HTTP. Consequently, the current demonstrable UI uses an in-browser mock and does not yet support two browsers sharing the same link state. This limitation is recorded in [`docs/cp2/SUBMISSION_STATUS.md`](docs/cp2/SUBMISSION_STATUS.md) and [`docs/cp2/EVALUATION_REPORT.md`](docs/cp2/EVALUATION_REPORT.md).
@@ -67,7 +67,7 @@ On Windows with Node 25 and Python 3.11 on 2026-11-29:
 
 - `npm test`: 9 files, 54 tests passed;
 - `npm run build`: production build passed; and
-- `python -m pytest`: 28 tests passed.
+- `python -m pytest`: 38 tests passed.
 
 See [`docs/cp2/EVALUATION_REPORT.md`](docs/cp2/EVALUATION_REPORT.md) for what these checks do and do not establish.
 

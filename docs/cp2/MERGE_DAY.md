@@ -17,15 +17,14 @@ The #18 branch merged current `main` and retained both the existing backend/data
 
 - frontend `npm test`: 54 tests passed
 - frontend `npm run build`: passed
-- backend `python -m pytest` after installing declared dependencies: 28 tests passed
+- backend `python -m pytest` after #22 and installing declared dependencies: 38 tests passed
 - repository inspection: the link composer, link status area, frontend API clients, migrations and transition module are all present on `main`
 
 ## Unresolved integration
 
 The merge produced a stable repository containing both major layers, but it did not create product routes between them. The following remain after this merge record:
 
-- merge and integrate the link store;
-- expose the three product endpoints;
+- expose the merged link store and state machine through the three product endpoints;
 - verify a shared two-browser flow; and
 - run outside-team user sessions.
 

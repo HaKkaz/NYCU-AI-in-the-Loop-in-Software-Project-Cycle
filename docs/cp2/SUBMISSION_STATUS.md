@@ -8,7 +8,7 @@ Repository: https://github.com/HaKkaz/NYCU-AI-in-the-Loop-in-Software-Project-Cy
 
 Group 13 has merged substantive frontend, database and backend-domain work from all four members. The frontend can demonstrate the intended interaction against a browser-local mock, and its request/response shapes match the documented API contract. The database schema, migrations and state-transition rules are implemented and tested.
 
-The submission does **not** claim a complete shared prototype. As of this status record, FastAPI has startup/schema validation but no product routes for `GET /api/timeline`, `POST /api/links` or `PATCH /api/links/{id}`. A browser using the mock cannot share state with a second browser. The link store is being developed in open PR #22.
+The submission does **not** claim a complete shared prototype. As of this status record, FastAPI has startup/schema validation and the transactional link store from merged PR #22, but no product routes for `GET /api/timeline`, `POST /api/links` or `PATCH /api/links/{id}`. A browser using the mock cannot share state with a second browser.
 
 ## Completed and verified
 
@@ -18,9 +18,10 @@ The submission does **not** claim a complete shared prototype. As of this status
 - link status, history and state-specific controls (#19)
 - versioned SQLite migrations and link/event schema (#15, #16, #17)
 - pure link state machine and permission rules (#21)
+- transactional link creation/read store (#22)
 - frontend automated tests: 54 passed
 - frontend production build: passed
-- backend automated tests on `main`: 28 passed
+- backend automated tests on `main`: 38 passed
 
 ## Not completed by the cutoff
 
@@ -37,4 +38,4 @@ Project Trace has no runtime AI component. AI assisted development and documenta
 
 ## Next milestone
 
-The next build step is to merge the link store and expose the three product routes, then run the create/confirm flow from two browsers against one SQLite database. External user sessions should follow only after that flow works from a fresh clone.
+The next build step is to expose the merged store and state machine through the three product routes, then run the create/confirm flow from two browsers against one SQLite database. External user sessions should follow only after that flow works from a fresh clone.

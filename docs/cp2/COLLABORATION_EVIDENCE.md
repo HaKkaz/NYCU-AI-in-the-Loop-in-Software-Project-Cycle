@@ -25,7 +25,7 @@ The review and merge ownership matches the frontend steward rotation recorded in
 - #15/#16: versioned SQLite link schema and history/startup protections, authored by iris2617
 - #17: integration of the database/startup work into `main`
 - #21: link state machine and permission checks, authored by HaKkaz
-- #22: link store, open at the time of this status record
+- #22: transactional link creation/read store, merged after Iris approved with a non-substantive comment
 
 ## Honest minimum-outcome audit
 

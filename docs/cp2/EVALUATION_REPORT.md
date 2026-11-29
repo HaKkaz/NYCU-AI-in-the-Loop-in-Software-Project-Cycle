@@ -21,13 +21,13 @@ Result: Vite production build passed (46 modules transformed).
 ### Automated backend checks
 
 Command: `python -m pytest` from `backend/` after `python -m pip install -e ".[test]"`  
-Result: 28 tests passed.
+Result: 38 tests passed.
 
-The tests cover migration application and rollback behavior, schema/history constraints, startup schema checking and every specified state-transition/actor combination.
+The tests cover migration application and rollback behavior, schema/history constraints, startup schema checking, transactional link creation/read behavior and every specified state-transition/actor combination.
 
 ### Repository collaboration evidence
 
-Frontend PRs #12, #13, #18 and #19 were reviewed and merged into `main`. Database/backend-domain PRs #15, #16, #17 and #21 were also merged. `COLLABORATION_EVIDENCE.md` identifies the authors, reviews and remaining per-member process gap.
+Frontend PRs #12, #13, #18 and #19 were reviewed and merged into `main`. Database/backend-domain PRs #15, #16, #17, #21 and #22 were also merged. `COLLABORATION_EVIDENCE.md` identifies the authors, reviews and remaining per-member process gap.
 
 ## What the evidence does not establish
 
