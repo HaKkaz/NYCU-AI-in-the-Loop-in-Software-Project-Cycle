@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import IdentityInput from './links/IdentityInput.jsx'
 import LinkComposer from './links/LinkComposer.jsx'
+import LinkStatus from './links/LinkStatus.jsx'
 import { useActor } from './links/identity.js'
 import { useLinkDrag } from './links/useLinkDrag.js'
 import ContentPanel from './timeline/ContentPanel.jsx'
@@ -153,7 +154,7 @@ export default function App() {
           <p className="link-hint">
             {actor
               ? '把決策拖到 PR 上，就能建立關聯。'
-              : '先在右上角輸入你的名字，才能拖曳決策建立關聯。'}
+              : '先在頁面上方輸入你的名字，才能拖曳決策建立關聯。'}
           </p>
 
           {error && (
@@ -179,7 +180,15 @@ export default function App() {
                 />
               )}
             </div>
-            <ContentPanel event={selectedEvent} />
+            <div className="detail-column">
+              <ContentPanel event={selectedEvent} />
+              <LinkStatus
+                event={selectedEvent}
+                events={events}
+                actor={actor}
+                onChanged={refresh}
+              />
+            </div>
           </div>
         </section>
 

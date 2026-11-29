@@ -23,3 +23,10 @@
 **Alternative rejected:** Keeping the earlier `items` mock, which has no `created_by` or `events`, both needed for F5–F9.
 **Led by:** 鄭武謙 (milktea7654)
 **Code steward:** u7chi
+
+## 2026-11-29 — Link status gets its own area under the content panel
+**What:** `LinkStatus` sits under `ContentPanel` in the right column and lists every link of the selected decision or PR, with a text status label, the full event history, and only the actions the current name is allowed to take. The "Related pull requests" list in `ContentPanel` is removed because `LinkStatus` replaces it.
+**Why:** Spec §11 asks for three areas: timeline, content and link status. The old list only appeared on decisions, showed the raw English status, and had no history, so a PR could not show which decisions point at it (F3).
+**Alternative rejected:** Adding buttons and history to the existing `ContentPanel` list. That would put link logic in u7chi's component and make both PRs edit the same JSX.
+**Led by:** 鄭武謙 (milktea7654)
+**Code steward:** u7chi
