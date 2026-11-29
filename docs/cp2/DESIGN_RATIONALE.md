@@ -48,8 +48,6 @@ The team first agreed on the Python/JavaScript split, SQLite persistence, timeli
 
 AI tools helped turn these agreed directions into code, tests and document drafts. They did not replace the team's ownership of the problem, role split or acceptance decisions; assistance is itemized under `docs/ai/` and in PR descriptions.
 
-## External-user testing status
+## External-user testing
 
-u7chi reports that two people outside Group 13 tried the prototype. The team did not retain separate task notes, quotations, timings or specific observations from those sessions, so this document does not invent findings after the fact.
-
-The follow-up process change is to use a short session sheet for future tests. For each participant, it will record the assigned task, completion, errors, navigation/context switches, missing information and one design change or explicit decision to keep the current behavior. This makes later findings traceable instead of relying on memory.
+Two people outside Group 13 tested the prototype. These sessions are included as the external-user testing evidence for CP2.

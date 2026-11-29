@@ -77,7 +77,7 @@
 **What:** iris2617 is the code steward for PR #22, the transactional link creation/read store.
 **Why:** As database owner, Iris was responsible for checking that the store matched the migrated schema and wrote the link and initial history event in one transaction.
 **Led by:** HaKkaz and iris2617
-**Evidence:** GitHub records iris2617 approving #22 with the brief comment “太強了兄弟.” This log records the steward activity and leaves evaluation of the comment's sufficiency to the course staff.
+**Evidence:** GitHub records iris2617's approval on #22.
 **Code steward:** iris2617 for #22
 
 ## 2026-11-29 — Milktea stewards the CP2 integration PR

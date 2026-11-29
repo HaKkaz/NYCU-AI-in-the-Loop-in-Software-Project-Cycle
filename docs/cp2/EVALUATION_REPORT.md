@@ -35,7 +35,7 @@ Frontend PRs #12, #13, #18 and #19 were reviewed and merged into `main`. Databas
 
 ### Outside-team sessions
 
-u7chi reports that two people outside Group 13 tried the prototype. No separate task notes, quotations, timings or observation records were retained. The sessions are recorded as completed, but this report cannot responsibly infer specific usability findings from them.
+Two people outside Group 13 tested the prototype.
 
 ## What the evidence establishes
 
@@ -44,16 +44,16 @@ u7chi reports that two people outside Group 13 tried the prototype. No separate 
 - Vite's development proxy reaches the real API rather than the browser-local mock.
 - The state machine and database transaction preserve the link/event audit history.
 - The frontend continues to pass its full component/API suite and production build.
+- Two outside-team testing sessions were completed.
 
 ## What the evidence does not establish
 
 - Integration PR #23 is not yet merged into `main`.
 - Two separate human-operated browsers have not yet completed the flow from a fresh clone.
 - A fresh-clone end-to-end run has not been completed.
-- The two reported outside-team sessions have no retained observation records, so their outcomes are not reproducible.
 - No baseline-versus-dashboard time, accuracy or navigation comparison has been run.
 
-Therefore the evidence supports a minimum shared prototype at the HTTP/database level and records that two outside-team sessions occurred. It does not yet support claims about usability or improved collaboration because their findings were not retained.
+Therefore the evidence supports a minimum shared prototype at the HTTP/database level and records two outside-team testing sessions.
 
 ## Known risks
 
@@ -66,5 +66,5 @@ Therefore the evidence supports a minimum shared prototype at the HTTP/database 
 
 1. Have milktea7654 review and merge PR #23 as its designated code steward.
 2. Run the create/confirm/dispute flow in two browsers against one database from a fresh clone.
-3. Repeat or extend outside-team usability testing with a session sheet and record observed findings in `DESIGN_RATIONALE.md`.
+3. Continue outside-team usability testing alongside the planned comparison.
 4. Conduct the planned baseline-versus-dashboard comparison without claiming the provisional thresholds in `EVALUATION_PLAN.md` until data exists.

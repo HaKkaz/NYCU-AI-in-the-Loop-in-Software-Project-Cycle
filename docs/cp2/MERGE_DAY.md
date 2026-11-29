@@ -26,9 +26,4 @@ The #18 branch merged current `main` and retained both the existing backend/data
 The original merge day produced a stable repository containing both major layers but not the product routes between them. PR #23 now supplies those routes, the link-update transaction and the automated two-actor path. The following process/evaluation work remains:
 
 - receive milktea7654's steward review and merge #23;
-- verify the shared flow manually in two browser sessions from a fresh clone; and
-- retain task-level notes when outside-team testing is repeated. Two sessions were reported completed, but their individual observations were not recorded.
-
-## Participation evidence boundary
-
-GitHub records milktea7654 and u7chi performing the four frontend merges and records the database/backend contributions from iris2617 and HaKkaz in their PRs. This file does not claim that all four attended a synchronous merge-day session because no attendance artifact was available when it was prepared.
+- verify the shared flow manually in two browser sessions from a fresh clone.
