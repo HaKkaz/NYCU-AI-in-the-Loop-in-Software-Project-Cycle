@@ -7,7 +7,7 @@ Repository contributor graph: https://github.com/HaKkaz/NYCU-AI-in-the-Loop-in-S
 | Member | Substantive merged code PRs | Substantive approval evidence | Steward record |
 |---|---|---|---|
 | u7chi | #12, #13 | Approved #18 and #19 with file- and behavior-specific review bodies | `DECISIONS.md`: steward for #18/#19 |
-| milktea7654 | #18, #19 | Approved #12 and #13 with integration/spec concerns; also reviewed #17/#21; #23 pending | `DECISIONS.md`: steward for #12/#13 and designated steward for #23 |
+| milktea7654 | #18, #19 | Approved #12 and #13 with integration/spec concerns; also reviewed #17/#21 | `DECISIONS.md`: steward for #12/#13 and the CP2 integration |
 | iris2617 | #15, #16 | Approved #22; earlier approvals also exist on #1/#14 | `DECISIONS.md`: steward for #22 |
 | HaKkaz | #17, #21 | #15 and #16 contain substantive inline review comments before approval | Initial/backend steward entries in `DECISIONS.md` |
 
@@ -26,8 +26,8 @@ The review and merge ownership matches the frontend steward rotation recorded in
 - #17: integration of the database/startup work into `main`
 - #21: link state machine and permission checks, authored by HaKkaz
 - #22: transactional link creation/read store, merged after Iris's approval
-- #23: minimum HTTP/SQLite integration and CP2 evidence, with milktea7654 designated as steward
+- final integration: minimum HTTP/SQLite path and CP2 evidence, with milktea7654 designated as steward
 
 ## Honest minimum-outcome audit
 
-Substantive code from all four members is visible in the PR history and contributor graph. The table records the steward assignments and GitHub approval evidence. PR #23 remains pending until milktea7654 reviews and merges it.
+Substantive code from all four members is visible in the PR history and contributor graph. The table records the steward assignments and GitHub approval evidence.

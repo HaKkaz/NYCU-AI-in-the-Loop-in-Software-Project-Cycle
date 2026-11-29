@@ -71,7 +71,7 @@
 **Why:** The core CP2 collaboration task is creating and reviewing a shared decision–PR link. A deterministic snapshot lets two people exercise that complete flow now without making the demo depend on a GitHub token or network access.
 **Alternative rejected:** Continue using the browser-local mock as the submitted prototype. It cannot share a link between two browser sessions and does not demonstrate persistence through the backend.
 **Led by:** u7chi, implementing the integration agreed after the frontend, database and backend slices were merged
-**Evidence:** CP2 integration PR #23, `backend/app/api.py`, and `backend/tests/test_api.py`.
+**Evidence:** `backend/app/api.py` and `backend/tests/test_api.py`.
 
 ## 2026-11-29 — Iris stewards the link-store PR
 **What:** iris2617 is the code steward for PR #22, the transactional link creation/read store.
@@ -80,9 +80,9 @@
 **Evidence:** GitHub records iris2617's approval on #22.
 **Code steward:** iris2617 for #22
 
-## 2026-11-29 — Milktea stewards the CP2 integration PR
-**What:** milktea7654 is the designated code steward for PR #23, which connects the frontend contract to the SQLite store and updates the CP2 evidence package.
+## 2026-11-29 — Milktea stewards the CP2 integration
+**What:** milktea7654 is the designated code steward for the work connecting the frontend contract to the SQLite store.
 **Why:** The integration must preserve the frontend payload contract and polling behavior while introducing the real shared backend, so a frontend link-flow owner is well placed to review the boundary.
 **Alternative rejected:** Merging the integration without a named steward after its automated tests pass. Passing tests do not replace review of the cross-layer contract.
-**Led by:** u7chi; review and merge evidence remains pending until milktea7654 personally completes it on GitHub
-**Code steward:** milktea7654 for #23
+**Led by:** u7chi and milktea7654
+**Code steward:** milktea7654 for the CP2 integration

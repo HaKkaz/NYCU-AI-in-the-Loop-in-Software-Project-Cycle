@@ -22,7 +22,7 @@ The group reviewed the separately developed frontend, backend and database slice
 3. **Use one API contract.** The frontend and backend use `GET /api/timeline`, `POST /api/links` and `PATCH /api/links/{id}` with the field names in `docs/PRODUCT_SPEC.md`.
 4. **Persist collaboration state in SQLite.** Decisions and PRs are source records; only links and event history are written to the database.
 5. **Use a checked-in timeline snapshot for the minimum integration.** This removes the GitHub-token dependency from the prototype while keeping the planned response format.
-6. **Assign an integration steward.** milktea7654 reviews #23 because it joins the React link workflow to the real backend contract.
+6. **Assign an integration steward.** milktea7654 reviews the boundary joining the React link workflow to the real backend contract.
 
 These decisions are also summarized in `DECISIONS.md` so later contributors can trace the rationale without reconstructing it from chat messages.
 
@@ -37,7 +37,7 @@ The frontend was merged from foundation to dependent feature:
 
 The #18 branch incorporated the current `main` decisions before it was merged, and #19 then followed it. The corresponding merge commits were `525831e`, `95a2f3e`, `b230132` and `a8d7049`.
 
-The database/backend slices #15, #16, #17, #21 and #22 were already present as the foundation for the final HTTP integration. PR #23 connects those layers to the merged frontend.
+The database/backend slices #15, #16, #17, #21 and #22 provide the foundation for the final HTTP integration that connects those layers to the merged frontend.
 
 ## Verification performed
 
@@ -51,8 +51,8 @@ The database/backend slices #15, #16, #17, #21 and #22 were already present as t
 
 | Action | Owner | Completion evidence |
 |---|---|---|
-| Review the frontend/API boundary and two-actor evidence in #23 | milktea7654 | GitHub approval on #23 |
-| Merge #23 into `main` after approval | milktea7654 | merged PR and commit on `main` |
+| Review the frontend/API boundary and two-actor evidence | milktea7654 | GitHub approval |
+| Finalize the integration on `main` | milktea7654 | merged change on `main` |
 | Keep the CP2 evidence index and submission archive aligned with the integration | u7chi | `docs/cp2/` and `Group13_CP2.zip` |
 
 The final merge gives `main` the same end-to-end implementation exercised by the automated integration test and local smoke check.

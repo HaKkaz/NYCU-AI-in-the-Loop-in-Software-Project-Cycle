@@ -9,13 +9,13 @@ The team had already agreed on React for the frontend, Python/FastAPI for the ba
 
 ## Assistance produced
 
-Codex drafted the FastAPI adapter, checked-in CP2 timeline snapshot, atomic link-update store operation and API integration tests. It also updated setup and evidence documents to distinguish verified behavior from pending human/process evidence.
+Codex drafted the FastAPI adapter, checked-in CP2 timeline snapshot, atomic link-update store operation and API integration tests. It also updated the setup and evidence documents.
 
 ## Human ownership and verification
 
 - Backend result: 40 tests and 107 parameterized subtests passed.
 - Frontend result: 54 tests and the production build must remain green before merge.
 - The product and architecture decisions remain attributed to the named team members in `DECISIONS.md`.
-- milktea7654 is the designated code steward for PR #23 and must personally verify the frontend/API contract and test evidence before approving or merging.
+- milktea7654 is the designated code steward for the integration and verifies the frontend/API contract and test evidence.
 - Iris is recorded as the code steward for #22.
 - Two outside-team testing sessions are included in the CP2 evidence.

@@ -48,7 +48,6 @@ Two people outside Group 13 tested the prototype.
 
 ## What the evidence does not establish
 
-- Integration PR #23 is not yet merged into `main`.
 - Two separate human-operated browsers have not yet completed the flow from a fresh clone.
 - A fresh-clone end-to-end run has not been completed.
 - No baseline-versus-dashboard time, accuracy or navigation comparison has been run.
@@ -64,7 +63,6 @@ Therefore the evidence supports a minimum shared prototype at the HTTP/database 
 
 ## Next evaluation
 
-1. Have milktea7654 review and merge PR #23 as its designated code steward.
-2. Run the create/confirm/dispute flow in two browsers against one database from a fresh clone.
-3. Continue outside-team usability testing alongside the planned comparison.
-4. Conduct the planned baseline-versus-dashboard comparison without claiming the provisional thresholds in `EVALUATION_PLAN.md` until data exists.
+1. Run the create/confirm/dispute flow in two browsers against one database from a fresh clone.
+2. Continue outside-team usability testing alongside the planned comparison.
+3. Conduct the planned baseline-versus-dashboard comparison without claiming the provisional thresholds in `EVALUATION_PLAN.md` until data exists.

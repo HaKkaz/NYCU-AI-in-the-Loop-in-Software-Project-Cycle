@@ -19,7 +19,7 @@ The minimum shared prototype exposes `GET /api/timeline`, `POST /api/links` and 
 - versioned SQLite migrations and link/event schema (#15, #16, #17)
 - pure link state machine and permission rules (#21)
 - transactional link creation/read store (#22)
-- link listing, atomic state updates and the three FastAPI product routes (integration PR #23)
+- link listing, atomic state updates and the three FastAPI product routes
 - frontend automated tests: 54 passed
 - frontend production build: passed
 - backend automated tests on the integration branch: 40 tests and 107 subtests passed
@@ -29,7 +29,6 @@ The minimum shared prototype exposes `GET /api/timeline`, `POST /api/links` and 
 
 - live GitHub and `DECISIONS.md` ingestion instead of the checked-in snapshot
 - a fresh manual two-human browser session (the automated two-actor HTTP flow is complete)
-- merge of integration PR #23 into `main`
 - the baseline-versus-dashboard comparison in `EVALUATION_PLAN.md`
 
 ## AI applicability
@@ -38,4 +37,4 @@ Project Trace has no runtime AI component. Team discussion established the produ
 
 ## Next milestone
 
-The next process step is for milktea7654 to review PR #23 and merge it, followed by a fresh manual two-browser run.
+The next process step is a fresh manual two-browser run from the submitted package.

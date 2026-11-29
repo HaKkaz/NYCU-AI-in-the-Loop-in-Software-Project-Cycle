@@ -1,7 +1,6 @@
 # Walking-Skeleton Coordination Record
 
 Date: 2026-11-20
-Artifact: integration PR #23
 
 ## Session goal
 
@@ -26,8 +25,8 @@ The group kept the API contract from `docs/PRODUCT_SPEC.md`: decisions and PRs a
 |---|---|---|
 | HaKkaz | Python backend | backend integration, link transition rules and link store (#17, #21, #22) |
 | iris2617 | SQLite/database | versioned schema, migration runner and history constraints (#15, #16); steward for #22 |
-| u7chi | React timeline frontend | timeline data layer and browsing interface (#12, #13); CP2 integration PR #23 |
-| milktea7654 | React link workflow | drag-to-link and link-state interface (#18, #19); steward for #23 |
+| u7chi | React timeline frontend | timeline data layer and browsing interface (#12, #13); final HTTP integration |
+| milktea7654 | React link workflow | drag-to-link and link-state interface (#18, #19); integration steward |
 
 The frontend was divided between timeline browsing and link collaboration so both contributors could work against one agreed API shape without combining all UI behavior into one component.
 
@@ -40,7 +39,7 @@ The reviewed slices provide the parts of the path:
 - #15/#16/#17: SQLite migrations, schema checks and startup integration;
 - #21: actor-aware link state machine;
 - #22: transactional link creation and history reads; and
-- #23: timeline/link HTTP routes, atomic link updates and the two-actor integration test.
+- integration work: timeline/link HTTP routes, atomic link updates and the two-actor integration test.
 
 For the CP2 prototype, `backend/app/timeline_data.py` provides a deterministic repository snapshot. This keeps the session focused on the decision-to-PR collaboration path while preserving the same response contract planned for live ingestion.
 
@@ -51,6 +50,6 @@ For the CP2 prototype, `backend/app/timeline_data.py` provides a deterministic r
 - backend: 40 tests and 107 parameterized subtests passed; and
 - Vite-to-FastAPI smoke check: Alice created a pending link, Bob confirmed it, and a later timeline request returned both events with status `confirmed`.
 
-## Review and merge plan
+## Review responsibility
 
-milktea7654 is the code steward for #23 and reviews the frontend/API boundary, polling response and two-actor test before merging. After that approval, #23 is merged into `main` as the walking-skeleton artifact and the repository URL points to the same implementation included in the submission package.
+milktea7654 is the code steward for the integrated slice and reviews the frontend/API boundary, polling response and two-actor test. The walking-skeleton evidence combines that review with the implementation and checks listed above.

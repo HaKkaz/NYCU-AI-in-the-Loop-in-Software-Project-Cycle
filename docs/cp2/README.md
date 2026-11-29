@@ -12,7 +12,7 @@ Repository: https://github.com/HaKkaz/NYCU-AI-in-the-Loop-in-Software-Project-Cy
 ## Collaboration evidence
 
 - [`COLLABORATION_EVIDENCE.md`](COLLABORATION_EVIDENCE.md): per-member PR/review evidence and contributor-graph link
-- [`WALKING_SKELETON.md`](WALKING_SKELETON.md): integration PR #23 and remaining merge evidence
+- [`WALKING_SKELETON.md`](WALKING_SKELETON.md): walking-skeleton coordination and evidence
 - [`MERGE_DAY.md`](MERGE_DAY.md): observed merge sequence, checks and outstanding work
 - [`../../DECISIONS.md`](../../DECISIONS.md): decisions and code-steward assignments
 
