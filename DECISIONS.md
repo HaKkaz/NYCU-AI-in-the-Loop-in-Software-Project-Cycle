@@ -22,3 +22,9 @@
 ## 2026-11-29 — Version the SQLite schema in SQL
 **What:** Keep the table definitions in numbered SQL migrations under `backend/migrations/`. Use Python's standard-library `sqlite3` for database connections and SQLite's `user_version` for the applied version.
 **Why:** The migration service and FastAPI can open the same database using one connection helper. Reviewers can see every schema change in its migration, and a failed migration leaves the prior version available for retry.
+
+## 2026-11-29 — Refuse a disallowed link action before checking its comment
+**What:** When a link action is not allowed for the link's status or for the actor, the API answers `409` with the reason, even if the action's required comment is also missing. `422` for a missing comment is returned only when the action would otherwise be allowed.
+**Why:** Adding a comment would not make a disallowed request succeed, so the 409 reason tells the user the real blocker on the first attempt.
+**Alternative rejected:** Checking the comment first, which makes the user write a comment only to be refused again.
+**Led by:** 林品安 (HaKkaz)
