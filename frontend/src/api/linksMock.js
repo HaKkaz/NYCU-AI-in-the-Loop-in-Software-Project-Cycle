@@ -66,3 +66,65 @@ export async function mockCreateLink({ decision_id, pr_number, actor, comment = 
   mockTimelineResponse.links.push(link)
   return copy(link)
 }
+
+// Spec §7 table. `who`: 'creator', 'other' (anyone but the creator) or 'anyone'.
+const TRANSITIONS = {
+  pending: {
+    confirm: { next: 'confirmed', who: 'other' },
+    dispute: { next: 'disputed', who: 'other' },
+    withdraw: { next: 'withdrawn', who: 'creator' },
+  },
+  disputed: {
+    respond: { next: 'pending', who: 'creator' },
+    withdraw: { next: 'withdrawn', who: 'creator' },
+  },
+  confirmed: {
+    dispute: { next: 'disputed', who: 'anyone' },
+  },
+}
+
+const COMMENT_REQUIRED = new Set(['dispute', 'respond'])
+
+export async function mockUpdateLink(linkId, { action, actor, comment = null }) {
+  await delay()
+
+  const index = mockTimelineResponse.links.findIndex((link) => link.id === linkId)
+  if (index === -1) {
+    throw new LinkApiError(`Link ${linkId} was not found or has been withdrawn`, 404)
+  }
+  if (isBlank(actor)) {
+    throw new LinkApiError('actor must not be empty. Enter your name first.', 422)
+  }
+
+  const link = mockTimelineResponse.links[index]
+  const name = actor.trim()
+  const rule = TRANSITIONS[link.status]?.[action]
+  if (!rule) {
+    throw new LinkApiError(`Cannot ${action} a link whose status is ${link.status}`, 409)
+  }
+
+  const creator = link.created_by === name
+  if (rule.who === 'other' && creator) {
+    throw new LinkApiError(`Link creator cannot ${action} their own link`, 409)
+  }
+  if (rule.who === 'creator' && !creator) {
+    throw new LinkApiError(`Only the link creator (${link.created_by}) can ${action} this link`, 409)
+  }
+  if (COMMENT_REQUIRED.has(action) && isBlank(comment)) {
+    throw new LinkApiError(`comment is required for ${action}. Explain the problem or your answer.`, 422)
+  }
+
+  const at = new Date().toISOString()
+  const updated = {
+    ...link,
+    status: rule.next,
+    updated_at: at,
+    events: [...link.events, { id: nextEventId++, link_id: link.id, actor: name, action, comment, at }],
+  }
+
+  // GET /api/timeline does not return withdrawn links (spec §10).
+  if (updated.status === 'withdrawn') mockTimelineResponse.links.splice(index, 1)
+  else mockTimelineResponse.links[index] = updated
+
+  return copy(updated)
+}

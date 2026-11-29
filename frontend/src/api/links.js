@@ -1,5 +1,5 @@
 import { LinkApiError, formatErrorDetail } from './errors.js'
-import { mockCreateLink } from './linksMock.js'
+import { mockCreateLink, mockUpdateLink } from './linksMock.js'
 
 export { LinkApiError } from './errors.js'
 
@@ -15,6 +15,10 @@ export function normalizeComment(comment) {
   if (typeof comment !== 'string') return null
   const trimmed = comment.trim()
   return trimmed.length > 0 ? trimmed : null
+}
+
+function normalizeActor(actor) {
+  return typeof actor === 'string' ? actor.trim() : actor
 }
 
 export async function sendJson(url, method, body) {
@@ -44,10 +48,23 @@ export function createLink({ decisionId, prNumber, actor, comment = null }) {
   const body = {
     decision_id: decisionId,
     pr_number: prNumber,
-    actor: typeof actor === 'string' ? actor.trim() : actor,
+    actor: normalizeActor(actor),
     comment: normalizeComment(comment),
   }
 
   if (shouldUseMock()) return mockCreateLink(body)
   return sendJson(LINKS_ENDPOINT, 'POST', body)
+}
+
+// F5–F8 — PATCH /api/links/{id}. `action` is one of confirm, dispute,
+// respond, withdraw (spec §7). Resolves with the updated Link and its events.
+export function updateLink(linkId, { action, actor, comment = null }) {
+  const body = {
+    action,
+    actor: normalizeActor(actor),
+    comment: normalizeComment(comment),
+  }
+
+  if (shouldUseMock()) return mockUpdateLink(Number(linkId), body)
+  return sendJson(`${LINKS_ENDPOINT}/${encodeURIComponent(linkId)}`, 'PATCH', body)
 }
