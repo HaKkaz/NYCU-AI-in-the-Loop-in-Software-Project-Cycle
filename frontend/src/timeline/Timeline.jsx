@@ -18,7 +18,9 @@ function formatDate(value) {
   }).format(new Date(value))
 }
 
-export default function Timeline({ events, selectedId, onSelect }) {
+// `getItemProps(event)` lets the link feature attach drag-and-drop handlers to
+// a node without Timeline knowing about links (see src/links/useLinkDrag.js).
+export default function Timeline({ events, selectedId, onSelect, getItemProps }) {
   if (events.length === 0) {
     return (
       <div className="empty-state" role="status">
@@ -34,7 +36,11 @@ export default function Timeline({ events, selectedId, onSelect }) {
       {events.map((event) => {
         const isSelected = event.id === selectedId
         return (
-          <li className={`timeline__item timeline__item--${event.type}`} key={event.id}>
+          <li
+            className={`timeline__item timeline__item--${event.type}`}
+            key={event.id}
+            {...getItemProps?.(event)}
+          >
             <span className="timeline__rail" aria-hidden="true" />
             <button
               className={`event-card${isSelected ? ' event-card--selected' : ''}`}

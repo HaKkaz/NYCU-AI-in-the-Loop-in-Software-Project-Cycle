@@ -9,31 +9,53 @@ function normalizeType(value) {
   return 'decision'
 }
 
+// Spec §8 PRs have no `id`, only `number`. Deriving the id from the number keeps
+// it stable across polls, so selection and drag state survive a refresh (F10).
+function pullRequestKey(number) {
+  return number == null ? '' : `pr:${number}`
+}
+
 function normalizeLink(link) {
+  const number = link.number ?? link.prNumber ?? link.pr_number ?? link.pull_request?.number ?? null
   return {
     id: String(link.id ?? link.link_id ?? ''),
+    decisionId: String(link.decisionId ?? link.decision_id ?? link.decision?.id ?? ''),
     pullRequestId: String(
       link.pullRequestId ??
         link.pull_request_id ??
         link.pr_id ??
         link.pull_request?.id ??
-        '',
+        pullRequestKey(number),
     ),
-    number: link.number ?? link.pr_number ?? link.pull_request?.number ?? null,
+    number,
+    prNumber: number,
     title: link.title ?? link.pull_request?.title ?? 'Related pull request',
     url: link.url ?? link.html_url ?? link.pull_request?.url ?? null,
     status: link.status ?? 'pending',
+    createdBy: link.createdBy ?? link.created_by ?? null,
+    createdAt: link.createdAt ?? link.created_at ?? null,
+    events: link.events ?? [],
   }
 }
 
-function attachTopLevelLinks(items, links = []) {
+function attachTopLevelLinks(items, links = [], pullRequests = []) {
   const linksByDecision = new Map()
+  const pullRequestsByNumber = new Map(
+    pullRequests.map((pullRequest) => [pullRequest.number, pullRequest]),
+  )
 
   for (const link of links) {
     const decisionId = String(link.decision_id ?? link.decision?.id ?? '')
     if (!decisionId) continue
+    const pullRequest = pullRequestsByNumber.get(link.pr_number ?? link.number)
     const existing = linksByDecision.get(decisionId) ?? []
-    existing.push(normalizeLink(link))
+    existing.push(
+      normalizeLink({
+        ...link,
+        title: link.title ?? pullRequest?.title,
+        url: link.url ?? pullRequest?.url,
+      }),
+    )
     linksByDecision.set(decisionId, existing)
   }
 
@@ -64,7 +86,11 @@ function extractItems(payload) {
     }),
   )
 
-  return attachTopLevelLinks([...decisions, ...pullRequests], payload?.links)
+  return attachTopLevelLinks(
+    [...decisions, ...pullRequests],
+    payload?.links,
+    pullRequests,
+  )
 }
 
 function normalizeEvent(event, index) {
@@ -77,15 +103,21 @@ function normalizeEvent(event, index) {
     new Date(0).toISOString()
 
   return {
-    id: String(event.id ?? event.event_id ?? `${type}:${index}`),
+    id: String(
+      event.id ??
+        event.event_id ??
+        ((type === 'pull_request' && pullRequestKey(event.number)) || `${type}:${index}`),
+    ),
     type,
+    number: event.number ?? null,
     title:
       event.title ??
       event.name ??
       (type === 'decision' ? 'Untitled decision' : 'Untitled pull request'),
-    summary: event.description ?? event.summary ?? event.body ?? '',
+    summary: event.description ?? event.summary ?? event.body ?? event.what ?? '',
     occurredAt,
-    author: event.author?.login ?? event.author ?? event.owner ?? 'Unknown',
+    author:
+      event.author?.login ?? event.author ?? event.owner ?? event.led_by ?? 'Unknown',
     sourceUrl: event.source_url ?? event.html_url ?? event.url ?? null,
     sourceLabel:
       event.source_label ??

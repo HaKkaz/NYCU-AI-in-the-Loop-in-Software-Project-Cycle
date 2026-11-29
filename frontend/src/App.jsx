@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import IdentityInput from './links/IdentityInput.jsx'
+import LinkComposer from './links/LinkComposer.jsx'
+import { useActor } from './links/identity.js'
+import { useLinkDrag } from './links/useLinkDrag.js'
 import ContentPanel from './timeline/ContentPanel.jsx'
 import Timeline from './timeline/Timeline.jsx'
 import { useTimeline } from './timeline/useTimeline.js'
@@ -24,6 +28,12 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState(null)
+  const [actor, setActor] = useActor()
+  const [linkRequest, setLinkRequest] = useState(null)
+  const { getItemProps } = useLinkDrag({
+    enabled: Boolean(actor),
+    onLinkRequest: setLinkRequest,
+  })
 
   const filteredEvents = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase()
@@ -72,6 +82,7 @@ export default function App() {
             <small>History, with the why attached.</small>
           </span>
         </a>
+        <IdentityInput actor={actor} onChange={setActor} />
         <div className="sync-state" aria-live="polite">
           <span className={isRefreshing ? 'sync-dot sync-dot--active' : 'sync-dot'} />
           <span>{isRefreshing ? 'Syncing timeline…' : formatUpdatedAt(lastUpdatedAt)}</span>
@@ -139,6 +150,12 @@ export default function App() {
             ))}
           </div>
 
+          <p className="link-hint">
+            {actor
+              ? '把決策拖到 PR 上，就能建立關聯。'
+              : '先在右上角輸入你的名字，才能拖曳決策建立關聯。'}
+          </p>
+
           {error && (
             <div className="error-banner" role="alert">
               <span>{error}</span>
@@ -158,12 +175,27 @@ export default function App() {
                   events={filteredEvents}
                   selectedId={selectedId}
                   onSelect={setSelectedId}
+                  getItemProps={getItemProps}
                 />
               )}
             </div>
             <ContentPanel event={selectedEvent} />
           </div>
         </section>
+
+        {linkRequest && (
+          <LinkComposer
+            key={`${linkRequest.decisionId}->${linkRequest.pullRequestId}`}
+            request={linkRequest}
+            events={events}
+            actor={actor}
+            onCancel={() => setLinkRequest(null)}
+            onCreated={() => {
+              setLinkRequest(null)
+              refresh()
+            }}
+          />
+        )}
       </main>
     </div>
   )
