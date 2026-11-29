@@ -31,4 +31,5 @@
 **Why:** Spec §11 asks for three areas: timeline, content and link status. The old list only appeared on decisions, showed the raw English status, and had no history, so a PR could not show which decisions point at it (F3).
 **Alternative rejected:** Adding buttons and history to the existing `ContentPanel` list. That would put link logic in u7chi's component and make both PRs edit the same JSX.
 **Led by:** 鄭武謙 (milktea7654)
+**PR:** #19
 **Code steward:** u7chi
