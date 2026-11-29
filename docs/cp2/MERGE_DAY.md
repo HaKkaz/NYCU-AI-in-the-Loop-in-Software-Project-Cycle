@@ -27,7 +27,7 @@ The original merge day produced a stable repository containing both major layers
 
 - receive milktea7654's steward review and merge #23;
 - verify the shared flow manually in two browser sessions from a fresh clone; and
-- run outside-team user sessions.
+- retain task-level notes when outside-team testing is repeated. Two sessions were reported completed, but their individual observations were not recorded.
 
 ## Participation evidence boundary
 

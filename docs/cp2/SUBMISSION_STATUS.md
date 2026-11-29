@@ -29,7 +29,7 @@ The minimum shared prototype exposes `GET /api/timeline`, `POST /api/links` and 
 - live GitHub and `DECISIONS.md` ingestion instead of the checked-in snapshot
 - a fresh manual two-human browser session (the automated two-actor HTTP flow is complete)
 - merge of integration PR #23 into `main`
-- two external user-testing sessions
+- retained findings/notes from the two completed outside-team testing sessions
 - the baseline-versus-dashboard comparison in `EVALUATION_PLAN.md`
 
 ## AI applicability
@@ -38,4 +38,4 @@ Project Trace has no runtime AI component. Team discussion established the produ
 
 ## Next milestone
 
-The next process step is for milktea7654 to review PR #23 and merge it, followed by a fresh manual two-browser run. The next evaluation step is two outside-team usability sessions; their actual observations must then be added to the design rationale.
+The next process step is for milktea7654 to review PR #23 and merge it, followed by a fresh manual two-browser run. Two outside-team participants have already tried the prototype according to u7chi, but the team must retain per-session observations in future testing instead of reconstructing them afterward.

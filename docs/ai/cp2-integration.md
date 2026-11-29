@@ -18,4 +18,4 @@ Codex drafted the FastAPI adapter, checked-in CP2 timeline snapshot, atomic link
 - The product and architecture decisions remain attributed to the named team members in `DECISIONS.md`.
 - milktea7654 is the designated code steward for PR #23 and must personally verify the frontend/API contract and test evidence before approving or merging.
 - Iris's brief approval on #22 is recorded as that PR's steward activity without changing or expanding what she actually wrote.
-- The tool did not invent external-user sessions, meeting attendance or review content.
+- The occurrence of two outside-team sessions is recorded from u7chi's report. The tool did not invent observations, quotations, meeting attendance or review content.

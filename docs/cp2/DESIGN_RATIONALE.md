@@ -50,11 +50,6 @@ AI tools helped turn these agreed directions into code, tests and document draft
 
 ## External-user testing status
 
-The CP2 requirement asks for findings from at least two sessions with users outside the team. Those sessions were **not conducted before this status record**. No external-user quotations, timings or findings are claimed here.
+u7chi reports that two people outside Group 13 tried the prototype. The team did not retain separate task notes, quotations, timings or specific observations from those sessions, so this document does not invent findings after the fact.
 
-Planned sessions after integration:
-
-1. Ask a student with GitHub group-project experience to find one decision and related PR, create a link and explain the status.
-2. Ask a second student to review another person's pending link, dispute it with a comment and locate the resulting history.
-
-For each session, record task completion, errors, navigation/context switches, missing information and one design change or explicit decision to keep the current behavior.
+The follow-up process change is to use a short session sheet for future tests. For each participant, it will record the assigned task, completion, errors, navigation/context switches, missing information and one design change or explicit decision to keep the current behavior. This makes later findings traceable instead of relying on memory.
