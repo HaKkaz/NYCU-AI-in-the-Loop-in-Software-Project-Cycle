@@ -1,5 +1,7 @@
 # Draft Evaluation Plan
 
+> **CP2 update (2026-11-29):** This file remains the prospective evaluation design. Actual evidence collected by the CP2 cutoff, including the missing end-to-end and external-user evidence, is reported separately in [`docs/cp2/EVALUATION_REPORT.md`](docs/cp2/EVALUATION_REPORT.md). Planned thresholds below are not claimed as achieved results.
+
 ## Problem Grounding
 
 ### 1. Who specifically has the collaboration problem?

@@ -8,6 +8,7 @@ import sqlite3
 from typing import Any
 
 from .db import connect
+from .transitions import next_status
 
 
 class LinkNotFound(Exception):
@@ -32,6 +33,15 @@ def get_link(link_id: int) -> dict[str, Any]:
         return _read(db, link_id)
 
 
+def list_links() -> list[dict[str, Any]]:
+    """Return active links and their histories in creation order."""
+    with connect(read_only=True) as db:
+        rows = db.execute(
+            "SELECT id FROM link WHERE status <> 'withdrawn' ORDER BY created_at, id"
+        )
+        return [_read(db, row["id"]) for row in rows]
+
+
 def create_link(decision_id: str, pr_number: int, actor: str, comment: str | None = None) -> dict[str, Any]:
     """Create a pending link and its `create` event together, and return the link (F4)."""
     with connect() as db:
@@ -54,5 +64,42 @@ def create_link(decision_id: str, pr_number: int, actor: str, comment: str | Non
             "INSERT INTO link_event (link_id, actor, action, comment, at) "
             "SELECT id, created_by, 'create', ?, created_at FROM link WHERE id = ?",
             (comment, link_id),
+        )
+        return _read(db, link_id)
+
+
+def update_link(
+    link_id: int,
+    action: str,
+    actor: str,
+    comment: str | None = None,
+) -> dict[str, Any]:
+    """Apply one state-machine action and append its event atomically."""
+    with connect() as db:
+        # Serialize the read/check/write sequence so two reviewers cannot both
+        # transition the same stale state.
+        db.execute("BEGIN IMMEDIATE")
+        current = db.execute("SELECT * FROM link WHERE id = ?", (link_id,)).fetchone()
+        if current is None:
+            raise LinkNotFound(
+                f"Link {link_id} does not exist. Reload the timeline to see the current links."
+            )
+
+        status = next_status(
+            current["status"],
+            action,
+            actor=actor,
+            created_by=current["created_by"],
+            comment=comment,
+        )
+        db.execute(
+            "UPDATE link SET status = ?, "
+            "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+            (status, link_id),
+        )
+        db.execute(
+            "INSERT INTO link_event (link_id, actor, action, comment, at) "
+            "SELECT id, ?, ?, ?, updated_at FROM link WHERE id = ?",
+            (actor, action, comment, link_id),
         )
         return _read(db, link_id)

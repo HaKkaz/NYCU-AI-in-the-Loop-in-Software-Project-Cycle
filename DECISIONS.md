@@ -45,7 +45,7 @@
 
 ## 2026-11-29 — Frontend mock follows the §10 timeline contract
 **What:** `frontend/src/timeline/timelineMock.js` uses the `decisions` / `pull_requests` / `links` shape from spec §10, and `frontend/src/api/linksMock.js` applies the F4 rules (404, 409) to that data when `VITE_USE_MOCK_API=true`. Pull request nodes use `pr:<number>` as their id.
-**Why:** The link routes are not merged yet, so the frontend needs a stand-in that matches the real contract. The earlier index-based PR ids changed whenever a new PR appeared, which would reset the selection and cancel a drag during the 5-second poll (F10).
+**Why:** At the time of PR #18 the link routes were not merged, so the frontend needed a stand-in that matched the agreed contract. The earlier index-based PR ids changed whenever a new PR appeared, which would reset the selection and cancel a drag during the 5-second poll (F10). The mock remains useful for isolated frontend tests after the real routes were added.
 **Alternative rejected:** Keeping the earlier `items` mock, which has no `created_by` or `events`, both needed for F5–F9.
 **Led by:** 鄭武謙 (milktea7654)
 **PR:** #18
@@ -58,3 +58,31 @@
 **Led by:** 鄭武謙 (milktea7654)
 **PR:** #19
 **Code steward:** u7chi
+
+## 2026-11-29 — Merge the stacked frontend PRs from foundation to link status
+**What:** Merge #12, #13, #18 and #19 into `main` in dependency order, retaining a distinct reviewed PR for the timeline data layer, timeline UI, drag-to-link composer and link-status actions.
+**Why:** Each layer imports behavior from the previous layer. Updating each base to `main` after its dependency lands keeps the final diff and code-steward evidence attributable to the intended PR.
+**Alternative rejected:** Merging the top of the stack first, which would fold later features into an earlier PR and make the earlier approval stale.
+**Led by:** 鄭武謙 (milktea7654) for #12/#13 and u7chi for #18/#19
+**Evidence:** #12 and #13 were merged by milktea7654; #18 and #19 were merged by u7chi on 2026-11-29.
+
+## 2026-11-29 — Complete CP2 with a checked-in timeline snapshot
+**What:** Add the three product routes and combine a small checked-in decision/PR snapshot with SQLite-backed links. Live GitHub and `DECISIONS.md` synchronization remains a later feature.
+**Why:** The core CP2 collaboration task is creating and reviewing a shared decision–PR link. A deterministic snapshot lets two people exercise that complete flow now without making the demo depend on a GitHub token or network access.
+**Alternative rejected:** Continue using the browser-local mock as the submitted prototype. It cannot share a link between two browser sessions and does not demonstrate persistence through the backend.
+**Led by:** u7chi, implementing the integration agreed after the frontend, database and backend slices were merged
+**Evidence:** `backend/app/api.py` and `backend/tests/test_api.py`.
+
+## 2026-11-29 — Iris stewards the link-store PR
+**What:** iris2617 is the code steward for PR #22, the transactional link creation/read store.
+**Why:** As database owner, Iris was responsible for checking that the store matched the migrated schema and wrote the link and initial history event in one transaction.
+**Led by:** HaKkaz and iris2617
+**Evidence:** GitHub records iris2617's approval on #22.
+**Code steward:** iris2617 for #22
+
+## 2026-11-29 — Milktea stewards the CP2 integration
+**What:** milktea7654 is the designated code steward for the work connecting the frontend contract to the SQLite store.
+**Why:** The integration must preserve the frontend payload contract and polling behavior while introducing the real shared backend, so a frontend link-flow owner is well placed to review the boundary.
+**Alternative rejected:** Merging the integration without a named steward after its automated tests pass. Passing tests do not replace review of the cross-layer contract.
+**Led by:** u7chi and milktea7654
+**Code steward:** milktea7654 for the CP2 integration

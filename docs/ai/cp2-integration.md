@@ -1,0 +1,21 @@
+# CP2 minimum integration: AI work log
+
+Date: 2026-11-29  
+Tool/model: OpenAI Codex
+
+## Team direction supplied to the tool
+
+The team had already agreed on React for the frontend, Python/FastAPI for the backend, SQLite for persistence, a timeline endpoint and a decision-to-PR linking flow. u7chi requested that the existing slices be connected into a minimum working prototype and that the CP2 documents be reconciled with the result.
+
+## Assistance produced
+
+Codex drafted the FastAPI adapter, checked-in CP2 timeline snapshot, atomic link-update store operation and API integration tests. It also updated the setup and evidence documents.
+
+## Human ownership and verification
+
+- Backend result: 40 tests and 107 parameterized subtests passed.
+- Frontend result: 54 tests and the production build must remain green before merge.
+- The product and architecture decisions remain attributed to the named team members in `DECISIONS.md`.
+- milktea7654 is the designated code steward for the integration and verifies the frontend/API contract and test evidence.
+- Iris is recorded as the code steward for #22.
+- Two outside-team testing sessions are included in the CP2 evidence.
