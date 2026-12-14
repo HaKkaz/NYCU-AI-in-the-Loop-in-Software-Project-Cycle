@@ -69,39 +69,315 @@
   opacity: 0.5;
 }
 
-/* Drag and drop (F4) */
+/* Link board (F4): pull requests on the left, decisions on the right, and the
+   links drawn between them. Cards keep the .event-card look from styles.css. */
+.link-board-shell {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  container: link-board / inline-size;
+}
+
+.link-board__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
 .link-hint {
-  margin: 12px 30px 0;
+  margin: 0;
   color: var(--muted);
   font-size: 13px;
 }
 
-.timeline__item[draggable='true'] .event-card {
-  cursor: grab;
+.link-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  list-style: none;
 }
 
-.timeline__item[data-drag-state='source'] .event-card {
-  opacity: 0.55;
+.link-legend li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 
-.timeline__item[data-drag-state='target'] .event-card {
+.link-board {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: start;
+  column-gap: 96px;
+  /* Pulling a line must not select the text it passes over. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.link-board--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.link-column {
+  min-width: 0;
+}
+
+.link-column__title {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.link-column__list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.link-column__empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.link-node {
+  position: relative;
+}
+
+/* On the board a card needs a visible edge for its dot to sit on, and it must
+   not slide on hover, or it would leave the dot and the line behind. */
+.link-node .event-card {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+.link-node .event-card:hover {
+  background: #f8f7f2;
+  transform: none;
+}
+
+.link-node .event-card--selected,
+.link-node .event-card--selected:hover {
+  border-color: var(--green);
+  background: #f1f6f3;
+}
+
+.link-node--pull_request .event-card {
+  padding-right: 26px;
+}
+
+.link-node--decision .event-card {
+  padding-left: 26px;
+}
+
+.link-node .event-card__eyebrow,
+.link-node .event-card__meta {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+/* While a line is being pulled: dashed = it can end here, filled = it will. */
+.link-node[data-drop='ok'] .event-card {
   border-color: var(--coral);
   border-style: dashed;
+}
+
+.link-node[data-drop='hover'] .event-card {
+  border-color: var(--coral);
   background: var(--coral-soft);
 }
 
-/* Composer dialog */
+.link-dot {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border: 3px solid var(--green);
+  border-radius: 50%;
+  background: var(--paper);
+  cursor: crosshair;
+  touch-action: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.link-node--pull_request .link-dot {
+  right: -11px;
+}
+
+.link-node--decision .link-dot {
+  left: -11px;
+}
+
+/* The dot is 22px wide but can be grabbed anywhere in a 44px circle around it. */
+.link-dot::before {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  content: '';
+}
+
+.link-dot:hover {
+  box-shadow: 0 0 0 8px rgba(39, 92, 76, 0.18);
+  transform: scale(1.15);
+}
+
+.link-dot[data-linked='true'] {
+  background: var(--green);
+}
+
+.link-dot[data-disabled] {
+  border-color: #aab3ae;
+  background: var(--paper);
+  cursor: not-allowed;
+}
+
+.link-node[data-drop] .link-dot {
+  border-color: var(--coral);
+}
+
+.link-node[data-drop='hover'] .link-dot {
+  background: var(--coral);
+}
+
+/* The lines sit above the cards and below the dots, and never take a click. */
+.link-lines {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.link-line {
+  fill: none;
+  stroke: #b9c1bc;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+
+/* Links of the selected card. The dash pattern tells the statuses apart, so
+   colour is only a second cue (§11); the colours match .link-badge. */
+.link-line--hot {
+  stroke-width: 3;
+}
+
+.link-line--hot.link-line--confirmed {
+  stroke: var(--green);
+}
+
+.link-line--hot.link-line--pending {
+  stroke: #a07d1c;
+  stroke-dasharray: 7 6;
+}
+
+.link-line--hot.link-line--disputed {
+  stroke: #c4553b;
+  stroke-dasharray: 1 7;
+}
+
+.link-line--drag,
+.link-line--draft {
+  stroke: var(--coral);
+  stroke-dasharray: 7 6;
+  stroke-width: 3;
+}
+
+.link-line--drag[data-snapped='true'],
+.link-line--draft {
+  stroke-dasharray: none;
+}
+
+.link-lines__tip {
+  fill: var(--coral);
+}
+
+@container link-board (max-width: 700px) {
+  .link-board {
+    column-gap: 56px;
+  }
+
+  .link-node .event-card__icon,
+  .link-node .event-card__summary {
+    display: none;
+  }
+}
+
+@container link-board (max-width: 460px) {
+  .link-board {
+    column-gap: 36px;
+  }
+
+  .link-node .event-card {
+    padding: 10px;
+  }
+
+  .link-node--pull_request .event-card {
+    padding-right: 18px;
+  }
+
+  .link-node--decision .event-card {
+    padding-left: 18px;
+  }
+
+  .link-node .event-card__eyebrow time {
+    display: none;
+  }
+}
+
+/* Composer: a popover on the board, beside the dot the line was dropped on */
 .link-composer {
-  position: fixed;
-  z-index: 40;
-  right: clamp(16px, 4vw, 48px);
-  bottom: 24px;
-  width: min(440px, calc(100vw - 32px));
-  padding: 22px;
-  border: 1px solid var(--line);
+  position: absolute;
+  z-index: 5;
+  width: 340px;
+  padding: 18px;
+  border: 1px solid #c9d0ca;
   border-radius: 18px;
   background: var(--paper);
-  box-shadow: var(--shadow), 0 4px 18px rgba(24, 33, 31, 0.12);
+  box-shadow: 0 18px 44px rgba(24, 33, 31, 0.22);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Caret pointing back at the dot. --caret-x is the dot's offset from the left edge. */
+.link-composer::before {
+  position: absolute;
+  left: clamp(18px, var(--caret-x, 40px), calc(100% - 18px));
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--paper);
+  content: '';
+  transform: rotate(45deg);
+}
+
+.link-composer[data-placement='below']::before {
+  top: -7px;
+  border-top: 1px solid #c9d0ca;
+  border-left: 1px solid #c9d0ca;
+}
+
+.link-composer[data-placement='above']::before {
+  bottom: -7px;
+  border-right: 1px solid #c9d0ca;
+  border-bottom: 1px solid #c9d0ca;
 }
 
 .link-composer h2 {
@@ -181,8 +457,15 @@
 .link-composer__actions {
   display: flex;
   gap: 8px;
+  align-items: center;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+.link-composer__keys {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 /* Link status (F5–F9): third area of the screen (spec §11) */

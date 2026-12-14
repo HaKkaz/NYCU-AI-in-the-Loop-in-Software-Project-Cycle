@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import IdentityInput from './links/IdentityInput.jsx'
-import LinkComposer from './links/LinkComposer.jsx'
+import LinkBoard from './links/LinkBoard.jsx'
 import LinkStatus from './links/LinkStatus.jsx'
 import { useActor } from './links/identity.js'
-import { useLinkDrag } from './links/useLinkDrag.js'
 import ContentPanel from './timeline/ContentPanel.jsx'
-import Timeline from './timeline/Timeline.jsx'
 import { useTimeline } from './timeline/useTimeline.js'
 
 const filters = [
@@ -30,11 +28,6 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [actor, setActor] = useActor()
-  const [linkRequest, setLinkRequest] = useState(null)
-  const { getItemProps } = useLinkDrag({
-    enabled: Boolean(actor),
-    onLinkRequest: setLinkRequest,
-  })
 
   const filteredEvents = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase()
@@ -151,12 +144,6 @@ export default function App() {
             ))}
           </div>
 
-          <p className="link-hint">
-            {actor
-              ? '把決策拖到 PR 上，就能建立關聯。'
-              : '先在頁面上方輸入你的名字，才能拖曳決策建立關聯。'}
-          </p>
-
           {error && (
             <div className="error-banner" role="alert">
               <span>{error}</span>
@@ -172,11 +159,15 @@ export default function App() {
                   <span>Loading project history…</span>
                 </div>
               ) : (
-                <Timeline
+                <LinkBoard
                   events={filteredEvents}
+                  allEvents={events}
+                  filter={activeFilter}
                   selectedId={selectedId}
                   onSelect={setSelectedId}
-                  getItemProps={getItemProps}
+                  actor={actor}
+                  onChanged={refresh}
+                  onNeedActor={() => document.getElementById('identity-name')?.focus()}
                 />
               )}
             </div>
@@ -191,20 +182,6 @@ export default function App() {
             </div>
           </div>
         </section>
-
-        {linkRequest && (
-          <LinkComposer
-            key={`${linkRequest.decisionId}->${linkRequest.pullRequestId}`}
-            request={linkRequest}
-            events={events}
-            actor={actor}
-            onCancel={() => setLinkRequest(null)}
-            onCreated={() => {
-              setLinkRequest(null)
-              refresh()
-            }}
-          />
-        )}
       </main>
     </div>
   )

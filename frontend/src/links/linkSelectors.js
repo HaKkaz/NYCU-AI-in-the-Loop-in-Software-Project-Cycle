@@ -22,6 +22,29 @@ export function linksForEvent(events, event) {
   return []
 }
 
+// Every link whose two ends are both in `events`, with the id of each end.
+// A link is stored on its decision and names its PR by number.
+export function activeLinks(events) {
+  const pullRequestIds = new Map(
+    events
+      .filter((event) => event.type === 'pull_request' && event.number != null)
+      .map((event) => [event.number, event.id]),
+  )
+
+  return events
+    .filter((event) => event.type === 'decision')
+    .flatMap((decision) =>
+      decision.linkedPullRequests
+        .filter((link) => pullRequestIds.has(link.prNumber))
+        .map((link) => ({
+          id: link.id,
+          status: link.status,
+          decisionId: decision.id,
+          pullRequestId: pullRequestIds.get(link.prNumber),
+        })),
+    )
+}
+
 const SUMMARY_ORDER = ['confirmed', 'pending', 'disputed']
 
 // "2 已確認 · 1 待確認" (spec F2 wording).

@@ -1,0 +1,384 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import EventCard from '../timeline/EventCard.jsx'
+import LinkComposer from './LinkComposer.jsx'
+import { activeLinks } from './linkSelectors.js'
+import { statusLabel } from './status.js'
+import './links.css'
+
+const COLUMNS = [
+  { type: 'pull_request', title: 'Pull requests', empty: 'No matching pull requests.' },
+  { type: 'decision', title: 'Decisions', empty: 'No matching decisions.' },
+]
+
+const LEGEND = ['confirmed', 'pending', 'disputed']
+
+// Size of the composer popover. `height` is only a first guess: the real height
+// is measured once it is on screen. `inset` is how far the dot sits from its edge.
+const POPOVER = { width: 340, height: 310, gap: 20, inset: 40 }
+
+const EMPTY_LAYOUT = { w: 0, h: 0, popover: 0, nodes: {} }
+
+function curve(from, to) {
+  const mid = (from.x + to.x) / 2
+  return `M${from.x} ${from.y} C${mid} ${from.y} ${mid} ${to.y} ${to.x} ${to.y}`
+}
+
+// The composer opens beside the dot the line was dropped on and over that dot's
+// own column, so the card the line came from stays in view.
+function popoverPosition(layout, anchorId, anchorType) {
+  const anchor = layout.nodes[anchorId]
+  if (!anchor) return {}
+
+  const width = Math.min(POPOVER.width, layout.w || POPOVER.width)
+  const height = layout.popover || POPOVER.height
+  const wanted =
+    anchorType === 'decision' ? anchor.x - POPOVER.inset : anchor.x + POPOVER.inset - width
+  const left = Math.max(0, Math.min(wanted, layout.w - width))
+  const roomBelow = layout.h - anchor.y - POPOVER.gap
+  const roomAbove = anchor.y - POPOVER.gap
+  const below = roomBelow >= height || roomBelow >= roomAbove
+
+  return {
+    placement: below ? 'below' : 'above',
+    style: {
+      left,
+      width,
+      '--caret-x': `${anchor.x - left}px`,
+      ...(below
+        ? { top: anchor.y + POPOVER.gap }
+        : { bottom: layout.h - anchor.y + POPOVER.gap }),
+    },
+  }
+}
+
+function hintText({ canLink, actor, drag, draft, notice }) {
+  if (!canLink) return '切回 All events，就能在 PR 和決策之間拉線建立關聯。'
+  if (!actor) return '先在頁面上方輸入你的名字，才能拉線建立關聯。'
+  if (drag) {
+    return drag.hoverId
+      ? '放開就會連上。'
+      : '拉到另一邊用虛線框起來的卡片上。已經連上的不會再框起來。'
+  }
+  if (draft) return '線已經拉好了：在跳出的小視窗按 Enter 就完成，不想連就按 Esc。'
+  return notice ?? '從卡片邊上的圓點按住，拉一條線到另一邊的圓點，就能建立關聯。'
+}
+
+// F4 — pull requests on the left, decisions on the right. A link is made by
+// pulling a line from the dot on one card to a card on the other side.
+// Drag and composer state are keyed by event id, so the 5-second poll re-renders
+// the board without cancelling a line or clearing a comment (F10).
+export default function LinkBoard({
+  events,
+  allEvents = events,
+  filter = 'all',
+  selectedId,
+  onSelect,
+  actor,
+  onChanged,
+  onNeedActor,
+}) {
+  const boardRef = useRef(null)
+  const [layout, setLayout] = useState(EMPTY_LAYOUT)
+  const [drag, setDrag] = useState(null)
+  const [draft, setDraft] = useState(null)
+  const [notice, setNotice] = useState(null)
+
+  const columns = COLUMNS.filter((column) => filter === 'all' || filter === column.type)
+  const canLink = columns.length === COLUMNS.length
+  const hasBoard = events.length > 0
+  const byId = useMemo(() => new Map(allEvents.map((event) => [event.id, event])), [allEvents])
+  const links = useMemo(() => activeLinks(allEvents), [allEvents])
+  const linkBetween = useCallback(
+    (a, b) =>
+      links.find(
+        (link) =>
+          (link.decisionId === a && link.pullRequestId === b) ||
+          (link.decisionId === b && link.pullRequestId === a),
+      ),
+    [links],
+  )
+
+  const measure = useCallback(() => {
+    const board = boardRef.current
+    if (!board) return
+    const box = board.getBoundingClientRect()
+    const nodes = {}
+    for (const dot of board.querySelectorAll('[data-link-dot]')) {
+      const rect = dot.getBoundingClientRect()
+      nodes[dot.dataset.linkDot] = {
+        x: Math.round(rect.left + rect.width / 2 - box.left),
+        y: Math.round(rect.top + rect.height / 2 - box.top),
+      }
+    }
+    const next = {
+      w: Math.round(box.width),
+      h: Math.round(box.height),
+      popover: board.querySelector('.link-composer')?.offsetHeight ?? 0,
+      nodes,
+    }
+    setLayout((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next))
+  }, [])
+
+  // Card heights depend on the data, the filters and the window width, so the
+  // dots are measured after every render; an unchanged result re-renders nothing.
+  useLayoutEffect(measure)
+
+  // Text can also reflow with no render at all, for example when a web font loads.
+  useEffect(() => {
+    const board = boardRef.current
+    if (!board || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(measure)
+    observer.observe(board)
+    for (const list of board.querySelectorAll('.link-column__list')) observer.observe(list)
+    return () => observer.disconnect()
+  }, [measure, hasBoard, filter])
+
+  const dragFromId = drag?.fromId ?? null
+
+  // The card under the pointer, if a line from the dragged card may end there.
+  const targetAt = useCallback(
+    (pointer) => {
+      const from = byId.get(dragFromId)
+      const node = document
+        .elementFromPoint?.(pointer.clientX, pointer.clientY)
+        ?.closest('[data-link-node]')
+      const target = node ? byId.get(node.dataset.linkNode) : null
+      if (!from || !target || target.type === from.type) return null
+      return linkBetween(from.id, target.id) ? null : target
+    },
+    [byId, dragFromId, linkBetween],
+  )
+
+  useEffect(() => {
+    if (!dragFromId) return undefined
+
+    const move = (pointer) => {
+      const box = boardRef.current?.getBoundingClientRect()
+      if (!box) return
+      const hoverId = targetAt(pointer)?.id ?? null
+      setDrag(
+        (current) =>
+          current && {
+            ...current,
+            x: pointer.clientX - box.left,
+            y: pointer.clientY - box.top,
+            hoverId,
+          },
+      )
+    }
+    const end = (pointer) => {
+      const from = byId.get(dragFromId)
+      const target = pointer.type === 'pointerup' ? targetAt(pointer) : null
+      setDrag(null)
+      if (!target) return
+      const decision = from.type === 'decision' ? from : target
+      const pullRequest = from.type === 'decision' ? target : from
+      setDraft({ decisionId: decision.id, pullRequestId: pullRequest.id, anchorId: target.id })
+    }
+
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+    }
+  }, [byId, dragFromId, targetAt])
+
+  if (!hasBoard) {
+    return (
+      <div className="empty-state" role="status">
+        <div className="empty-state__mark">0</div>
+        <h2>No matching events</h2>
+        <p>Try a different search or event filter.</p>
+      </div>
+    )
+  }
+
+  function select(id) {
+    setDraft(null)
+    setNotice(null)
+    onSelect(id)
+  }
+
+  function startLine(event, pointer) {
+    if (pointer.button > 0) return
+    pointer.preventDefault()
+    if (!actor) {
+      onNeedActor?.()
+      return
+    }
+    const box = boardRef.current.getBoundingClientRect()
+    select(event.id)
+    setDrag({
+      fromId: event.id,
+      x: pointer.clientX - box.left,
+      y: pointer.clientY - box.top,
+      hoverId: null,
+    })
+  }
+
+  const selected = byId.get(selectedId)
+  const dragFrom = byId.get(dragFromId)
+
+  function dropState(event) {
+    if (draft && (draft.decisionId === event.id || draft.pullRequestId === event.id)) return 'hover'
+    if (!dragFrom || dragFrom.type === event.type || linkBetween(dragFrom.id, event.id)) {
+      return undefined
+    }
+    return drag.hoverId === event.id ? 'hover' : 'ok'
+  }
+
+  const drawn = links
+    .map((link) => ({
+      ...link,
+      from: layout.nodes[link.pullRequestId],
+      to: layout.nodes[link.decisionId],
+      hot: link.decisionId === selectedId || link.pullRequestId === selectedId,
+    }))
+    .filter((link) => link.from && link.to)
+    // Paint the selected card's links last so they sit on top of the others.
+    .sort((a, b) => Number(a.hot) - Number(b.hot))
+
+  const dragStart = drag && layout.nodes[drag.fromId]
+  const dragEnd = drag && ((drag.hoverId && layout.nodes[drag.hoverId]) || drag)
+  const draftFrom = draft && layout.nodes[draft.pullRequestId]
+  const draftTo = draft && layout.nodes[draft.decisionId]
+
+  return (
+    <div className="link-board-shell">
+      <div className="link-board__bar">
+        <p className="link-hint" aria-live="polite">
+          {hintText({ canLink, actor, drag, draft, notice })}
+        </p>
+        {canLink && (
+          <ul className="link-legend" aria-label="線條樣式代表的狀態">
+            {LEGEND.map((status) => (
+              <li key={status}>
+                <svg width="30" height="6" aria-hidden="true">
+                  <path className={`link-line link-line--hot link-line--${status}`} d="M2 3H28" />
+                </svg>
+                {statusLabel(status)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className={`link-board${canLink ? '' : ' link-board--single'}`} ref={boardRef}>
+        {columns.map((column) => {
+          const items = events.filter((event) => event.type === column.type)
+          return (
+            <div className="link-column" key={column.type}>
+              <h3 className="link-column__title">{column.title}</h3>
+              {items.length === 0 ? (
+                <p className="link-column__empty">{column.empty}</p>
+              ) : (
+                <ol className="link-column__list" aria-label={column.title}>
+                  {items.map((event) => {
+                    const isDecision = event.type === 'decision'
+                    const count = isDecision
+                      ? event.linkedPullRequests.length
+                      : links.filter((link) => link.pullRequestId === event.id).length
+                    const toSelected =
+                      selected && selected.type !== event.type
+                        ? linkBetween(selected.id, event.id)
+                        : null
+                    const linkable = canLink && (isDecision || event.number != null)
+
+                    return (
+                      <li
+                        className={`link-node link-node--${event.type}`}
+                        data-link-node={event.id}
+                        data-drop={dropState(event)}
+                        key={event.id}
+                      >
+                        <EventCard
+                          event={event}
+                          isSelected={event.id === selectedId}
+                          onSelect={select}
+                        >
+                          {count > 0 && (
+                            <span className="link-count">
+                              {count} linked {isDecision ? 'PR' : 'decision'}
+                              {count === 1 ? '' : 's'}
+                            </span>
+                          )}
+                          {toSelected && (
+                            <span className={`link-badge link-badge--${toSelected.status}`}>
+                              {statusLabel(toSelected.status)}
+                            </span>
+                          )}
+                        </EventCard>
+                        {linkable && (
+                          <span
+                            className="link-dot"
+                            data-link-dot={event.id}
+                            data-linked={count > 0}
+                            data-disabled={actor ? undefined : true}
+                            title={
+                              actor ? '按住，拉一條線到另一邊的圓點' : '先在頁面上方輸入你的名字'
+                            }
+                            aria-hidden="true"
+                            onPointerDown={(pointer) => startLine(event, pointer)}
+                          />
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+            </div>
+          )
+        })}
+
+        {canLink && (
+          <svg className="link-lines" aria-hidden="true">
+            {drawn.map((link) => (
+              <path
+                className={`link-line link-line--${link.status}${link.hot ? ' link-line--hot' : ''}`}
+                data-link-line={link.id}
+                d={curve(link.from, link.to)}
+                key={link.id}
+              />
+            ))}
+            {draftFrom && draftTo && (
+              <path className="link-line link-line--draft" d={curve(draftFrom, draftTo)} />
+            )}
+            {dragStart && (
+              <>
+                <path
+                  className="link-line link-line--drag"
+                  data-snapped={Boolean(drag.hoverId)}
+                  d={curve(dragStart, dragEnd)}
+                />
+                <circle className="link-lines__tip" cx={dragEnd.x} cy={dragEnd.y} r="6" />
+              </>
+            )}
+          </svg>
+        )}
+
+        {draft && (
+          <LinkComposer
+            key={`${draft.decisionId}->${draft.pullRequestId}`}
+            request={draft}
+            events={allEvents}
+            actor={actor}
+            {...popoverPosition(layout, draft.anchorId, byId.get(draft.anchorId)?.type)}
+            onCancel={() => setDraft(null)}
+            onCreated={() => {
+              const decision = byId.get(draft.decisionId)
+              const pullRequest = byId.get(draft.pullRequestId)
+              setDraft(null)
+              setNotice(
+                `已連上 PR #${pullRequest.number} 和「${decision.title}」。現在是待確認，要由另一位成員確認。`,
+              )
+              onChanged()
+            }}
+          />
+        )}
+      </div>
+    </div>
+  )
+}

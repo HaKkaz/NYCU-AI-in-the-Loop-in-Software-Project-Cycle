@@ -198,8 +198,8 @@ export default function LinkStatus({ event, events, actor, onChanged }) {
       {links.length === 0 ? (
         <p className="link-status__empty">
           {event.type === 'decision'
-            ? '這個決策還沒有連到任何 PR。把它拖到相關的 PR 上來建立關聯。'
-            : '還沒有決策連到這個 PR。把相關的決策拖到這個 PR 上來建立關聯。'}
+            ? '這個決策還沒有連到任何 PR。從它卡片邊上的圓點拉一條線到相關的 PR，就能建立關聯。'
+            : '還沒有決策連到這個 PR。從它卡片邊上的圓點拉一條線到相關的決策，就能建立關聯。'}
         </p>
       ) : (
         <ul className="link-list">

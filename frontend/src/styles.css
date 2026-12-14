@@ -330,52 +330,11 @@ main {
 }
 
 .timeline-pane {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
   padding: 26px 30px 34px;
   border-right: 1px solid var(--line);
-}
-
-.timeline {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.timeline__item {
-  position: relative;
-  padding: 0 0 14px 36px;
-}
-
-.timeline__rail {
-  position: absolute;
-  top: 14px;
-  bottom: -14px;
-  left: 11px;
-  width: 1px;
-  background: var(--line);
-}
-
-.timeline__item:last-child .timeline__rail {
-  display: none;
-}
-
-.timeline__item::before {
-  position: absolute;
-  z-index: 2;
-  top: 18px;
-  left: 7px;
-  width: 9px;
-  height: 9px;
-  border: 3px solid var(--paper);
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 1px var(--green);
-  content: '';
-}
-
-.timeline__item--pull_request::before {
-  background: var(--coral);
-  box-shadow: 0 0 0 1px var(--coral);
 }
 
 .event-card {
@@ -795,18 +754,6 @@ main {
   .timeline-pane,
   .content-panel {
     padding: 24px 18px;
-  }
-
-  .timeline__item {
-    padding-left: 24px;
-  }
-
-  .timeline__rail {
-    left: 5px;
-  }
-
-  .timeline__item::before {
-    left: 1px;
   }
 
   .event-card {
