@@ -3,10 +3,20 @@ import { createLink } from '../api/links.js'
 import { statusLabel } from './status.js'
 import './links.css'
 
-// Opens after a decision is dropped on a PR. The drop itself does not create
-// the link: the user confirms the pair first and can add an optional comment
-// (see DECISIONS.md, 2026-11-29 "Dropping a decision opens a confirm step").
-export default function LinkComposer({ request, events, actor, onCancel, onCreated }) {
+// Opens where a line between a decision and a PR was dropped. The drop itself
+// does not create the link: the user confirms the pair first and can add an
+// optional comment (see DECISIONS.md, 2026-11-29 "Dropping a decision opens a
+// confirm step"). `style` places it on the board and `placement` says which
+// side of the dot it is on, so the caret can point back at the dot.
+export default function LinkComposer({
+  request,
+  events,
+  actor,
+  onCancel,
+  onCreated,
+  placement = 'below',
+  style,
+}) {
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -42,11 +52,22 @@ export default function LinkComposer({ request, events, actor, onCancel, onCreat
     }
   }
 
+  // Enter finishes the link, so the hand that drew the line never has to find a
+  // button. Shift+Enter still breaks the line, and the Enter that commits an
+  // input-method composition (for example Zhuyin) must not submit.
+  function handleCommentKeyDown(event) {
+    if (event.key !== 'Enter' || event.shiftKey) return
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+    handleSubmit(event)
+  }
+
   return (
     <div
       className="link-composer"
       role="dialog"
       aria-labelledby="link-composer-title"
+      data-placement={placement}
+      style={style}
       onKeyDown={(event) => {
         if (event.key === 'Escape') onCancel()
       }}
@@ -56,7 +77,7 @@ export default function LinkComposer({ request, events, actor, onCancel, onCreat
 
         {!decision || !pullRequest ? (
           <p className="link-composer__error" role="alert">
-            找不到這個決策或 PR，可能在同步後被移除了。請關閉後重新拖曳。
+            找不到這個決策或 PR，可能在同步後被移除了。請關閉後重新拉線。
           </p>
         ) : (
           <>
@@ -89,8 +110,9 @@ export default function LinkComposer({ request, events, actor, onCancel, onCreat
               <textarea
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
+                onKeyDown={handleCommentKeyDown}
                 maxLength={1000}
-                rows={3}
+                rows={2}
                 placeholder="例如：這個 PR 實作了決策裡的 migration 部分"
                 disabled={Boolean(existing)}
                 autoFocus
@@ -106,6 +128,7 @@ export default function LinkComposer({ request, events, actor, onCancel, onCreat
         )}
 
         <div className="link-composer__actions">
+          <span className="link-composer__keys">Enter 建立 · Esc 取消</span>
           <button type="button" className="button-secondary" onClick={onCancel}>
             取消
           </button>

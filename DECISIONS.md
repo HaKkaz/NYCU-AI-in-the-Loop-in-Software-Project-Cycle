@@ -86,3 +86,15 @@
 **Alternative rejected:** Merging the integration without a named steward after its automated tests pass. Passing tests do not replace review of the cross-layer contract.
 **Led by:** u7chi and milktea7654
 **Code steward:** milktea7654 for the CP2 integration
+
+## 2026-12-15 — Link decisions and PRs by drawing a line between two columns
+**What:** The project activity area shows pull requests in a left column and decisions in a right column. Each column is in time order on its own, so the two kinds are no longer mixed in one list. Every card has a dot on the side facing the other column. Pulling a line from a dot to a card in the other column starts a link, in either direction. Existing links are drawn as lines between their two cards, with a different line style for 已確認, 待確認 and 有疑問 and a legend that names each style. This replaces dragging a decision card onto a PR card (#18). The API is unchanged.
+**Why:** 林品安 used the CP2 prototype and could not find how to link a decision to a PR. The only cues were one line of text above the list and a grab cursor when the pointer was over a card. With the two kinds side by side, the dot shows where a link starts, and the lines show which decisions and PRs are already linked without opening each card.
+**Alternative rejected:** A 「連到這個決策」 button on each card, which the first prototype had. Pulling a line between two dots was kept as the only way to create a link, so the gesture matches the lines the board draws.
+**Led by:** 林品安 (HaKkaz)
+
+## 2026-12-15 — The confirm step opens where the line is dropped
+**What:** The confirm step from "Dropping a decision opens a confirm step" (2026-11-29) stays, but the composer now opens as a popover beside the dot the line was dropped on, with the comment field focused. Enter creates the link, Shift+Enter starts a new line and Esc cancels. An Enter that picks a word in an input method such as Zhuyin does not create the link.
+**Why:** In the second prototype the form appeared in the right-hand panel, away from where the line had just been dropped, and nothing showed that the link still had to be confirmed there. Opening the composer at the drop point puts the next step where the user is already looking, and Enter finishes the link without moving the pointer.
+**Alternative rejected:** Showing the form in the right-hand panel, as in the second prototype, or keeping the composer fixed to the bottom-right corner of the window, as in #18.
+**Led by:** 林品安 (HaKkaz)

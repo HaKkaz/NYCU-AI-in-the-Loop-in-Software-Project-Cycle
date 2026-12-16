@@ -140,6 +140,6 @@ describe('LinkStatus (F3, F5–F9)', () => {
     const events = buildEvents()
     events[0].linkedPullRequests = []
     renderStatus({ events })
-    expect(screen.getByText(/把它拖到相關的 PR 上/)).toBeInTheDocument()
+    expect(screen.getByText(/拉一條線到相關的 PR/)).toBeInTheDocument()
   })
 })

@@ -8,7 +8,7 @@ Project Trace puts decisions recorded in `DECISIONS.md` and GitHub pull requests
 
 The repository currently contains:
 
-- a React timeline, content panel, identity input, drag-to-link composer, link status area and five-second polling;
+- a React board with pull requests and decisions in two columns, a content panel, identity input, a link composer that opens when a line is drawn between a decision and a pull request, a link status area and five-second polling;
 - FastAPI routes for the timeline and create/update link operations;
 - versioned SQLite migrations and link-event history constraints;
 - a tested Python link state machine and transactional link store;
@@ -38,7 +38,7 @@ Requirements: Python 3.11 or later and Node.js 20.19 or later.
    npm run dev
    ```
 
-3. Open <http://localhost:5173> in a regular and a private browser window. In the first window enter one name and drag a decision onto a PR. In the second enter another name, select the same record and confirm or dispute the pending link. Both sessions read and write the same SQLite file.
+3. Open <http://localhost:5173> in a regular and a private browser window. In the first window enter one name, pull a line from the dot on a decision card to a PR card, and press Enter in the box that opens. In the second enter another name, select the same record and confirm or dispute the pending link. Both sessions read and write the same SQLite file.
 
 The optional browser-local mock remains available for isolated frontend work by setting `VITE_USE_MOCK_API=true`, but it is not the CP2 shared prototype.
 

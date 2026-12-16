@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LinkComposer from './LinkComposer.jsx'
@@ -62,6 +62,27 @@ describe('LinkComposer (F4)', () => {
       comment: '交接文件',
     })
     expect(onCreated).toHaveBeenCalledWith({ id: 9, status: 'pending' })
+  })
+
+  it('creates the link on Enter and keeps Shift+Enter for a new line', async () => {
+    const user = userEvent.setup()
+    const onCreated = vi.fn()
+    respond(201, { id: 9, status: 'pending' })
+    renderComposer({ onCreated })
+
+    await user.type(screen.getByLabelText('備註（選填）'), '第一行{Shift>}{Enter}{/Shift}第二行')
+    expect(fetch).not.toHaveBeenCalled()
+    await user.keyboard('{Enter}')
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body).comment).toBe('第一行\n第二行')
+    expect(onCreated).toHaveBeenCalledWith({ id: 9, status: 'pending' })
+  })
+
+  it('does not submit on the Enter that commits an input-method composition', () => {
+    renderComposer()
+
+    fireEvent.keyDown(screen.getByLabelText('備註（選填）'), { key: 'Enter', isComposing: true })
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('shows the backend detail and keeps the comment when creation fails', async () => {
