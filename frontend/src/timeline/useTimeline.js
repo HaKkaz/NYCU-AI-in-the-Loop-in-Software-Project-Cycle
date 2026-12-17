@@ -4,7 +4,7 @@ import { getTimeline } from './timelineApi.js'
 export const DEFAULT_POLL_INTERVAL = 5_000
 
 export function useTimeline({ pollInterval = DEFAULT_POLL_INTERVAL } = {}) {
-  const [events, setEvents] = useState([])
+  const [timeline, setTimeline] = useState({ events: [], warnings: [] })
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [error, setError] = useState(null)
@@ -12,7 +12,7 @@ export function useTimeline({ pollInterval = DEFAULT_POLL_INTERVAL } = {}) {
   const controllerRef = useRef(null)
   const hasLoadedRef = useRef(false)
 
-  const loadTimeline = useCallback(async () => {
+  const loadTimeline = useCallback(async (refresh = false) => {
     controllerRef.current?.abort()
     const controller = new AbortController()
     controllerRef.current = controller
@@ -21,17 +21,19 @@ export function useTimeline({ pollInterval = DEFAULT_POLL_INTERVAL } = {}) {
     else setIsLoading(true)
 
     try {
-      const nextEvents = await getTimeline({ signal: controller.signal })
-      setEvents(nextEvents)
+      const next = await getTimeline({ signal: controller.signal, refresh })
+      if (controller.signal.aborted) return
+      setTimeline(next)
       setError(null)
       setLastUpdatedAt(new Date())
       hasLoadedRef.current = true
     } catch (nextError) {
-      if (nextError.name !== 'AbortError') {
-        setError(nextError.message || 'Unable to load the project timeline.')
+      if (!controller.signal.aborted) {
+        setError(nextError.message || '無法載入時間軸。')
       }
     } finally {
       if (controllerRef.current === controller) {
+        controllerRef.current = null
         setIsLoading(false)
         setIsRefreshing(false)
       }
@@ -40,7 +42,10 @@ export function useTimeline({ pollInterval = DEFAULT_POLL_INTERVAL } = {}) {
 
   useEffect(() => {
     loadTimeline()
-    const intervalId = window.setInterval(loadTimeline, pollInterval)
+    // A cold GitHub import can take longer than one poll. Let it finish.
+    const intervalId = window.setInterval(() => {
+      if (!controllerRef.current) loadTimeline()
+    }, pollInterval)
 
     return () => {
       window.clearInterval(intervalId)
@@ -49,12 +54,13 @@ export function useTimeline({ pollInterval = DEFAULT_POLL_INTERVAL } = {}) {
   }, [loadTimeline, pollInterval])
 
   return {
-    events,
+    ...timeline,
     error,
     isLoading,
     isRefreshing,
     lastUpdatedAt,
-    refresh: loadTimeline,
+    refresh: () => loadTimeline(true),
+    reloadLinks: () => loadTimeline(),
   }
 }
 

@@ -106,6 +106,9 @@ function LinkItem({ link, viewType, actor, onChanged }) {
         </ol>
       )}
 
+      {!openAction && link.status === 'confirmed' && actor === link.createdBy && (
+        <p className="link-item__note">如需撤回已確認的關聯，請先提出疑問並說明原因。</p>
+      )}
       {!openAction && actions.length > 0 && (
         <div className="link-item__actions">
           {actions.map((action) => (
@@ -146,7 +149,7 @@ function LinkItem({ link, viewType, actor, onChanged }) {
           />
           {openAction === 'withdraw' && (
             <p className="link-item__note">
-              撤回後這條關聯會從時間軸移除，無法復原。如果是連錯 PR，撤回後再重新建立。
+              撤回會從時間軸移除這條關聯，並保留操作歷程。連錯 PR 時可以重新建立關聯。
             </p>
           )}
           {!stillAllowed && (

@@ -83,7 +83,7 @@ describe('LinkBoard (F4)', () => {
     const pullRequests = within(screen.getByRole('list', { name: 'Pull requests' }))
     expect(pullRequests.getAllByRole('listitem')).toHaveLength(2)
     expect(pullRequests.getByText('Adds the link tables.')).toBeInTheDocument()
-    const decisions = within(screen.getByRole('list', { name: 'Decisions' }))
+    const decisions = within(screen.getByRole('list', { name: '決策' }))
     expect(decisions.getAllByRole('listitem')).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: /database uses sqlite/i }))
@@ -93,7 +93,7 @@ describe('LinkBoard (F4)', () => {
   it('shows an empty state when filters match nothing', () => {
     renderBoard({ events: [], allEvents: buildEvents() })
 
-    expect(screen.getByRole('status')).toHaveTextContent('No matching events')
+    expect(screen.getByRole('status')).toHaveTextContent('找不到符合的項目')
   })
 
   it('creates a link when a line is pulled from a decision to a PR', async () => {
@@ -206,7 +206,7 @@ describe('LinkBoard (F4)', () => {
     })
 
     expect(screen.queryByRole('list', { name: 'Pull requests' })).not.toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Decisions' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: '決策' })).toBeInTheDocument()
     expect(container.querySelector('.link-dot')).toBeNull()
   })
 })

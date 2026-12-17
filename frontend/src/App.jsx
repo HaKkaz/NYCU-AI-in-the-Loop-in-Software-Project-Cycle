@@ -7,14 +7,14 @@ import ContentPanel from './timeline/ContentPanel.jsx'
 import { useTimeline } from './timeline/useTimeline.js'
 
 const filters = [
-  { value: 'all', label: 'All events' },
-  { value: 'decision', label: 'Decisions' },
-  { value: 'pull_request', label: 'Pull requests' },
+  { value: 'all', label: '全部' },
+  { value: 'decision', label: '決策' },
+  { value: 'pull_request', label: 'PR' },
 ]
 
 function formatUpdatedAt(value) {
-  if (!value) return 'Waiting for first sync'
-  return `Updated ${new Intl.DateTimeFormat('en', {
+  if (!value) return '尚未同步'
+  return `上次同步 ${new Intl.DateTimeFormat('zh-TW', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -22,8 +22,9 @@ function formatUpdatedAt(value) {
 }
 
 export default function App() {
-  const { events, error, isLoading, isRefreshing, lastUpdatedAt, refresh } =
-    useTimeline()
+  const {
+    events, repo, warnings, error, isLoading, isRefreshing, lastUpdatedAt, refresh, reloadLinks,
+  } = useTimeline()
   const [activeFilter, setActiveFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -35,7 +36,7 @@ export default function App() {
       const matchesType = activeFilter === 'all' || event.type === activeFilter
       const matchesQuery =
         normalizedQuery.length === 0 ||
-        `${event.title} ${event.summary} ${event.author}`
+        `${event.number ? '#' + event.number : ''} ${event.title} ${event.summary} ${event.why ?? ''} ${event.author}`
           .toLocaleLowerCase()
           .includes(normalizedQuery)
       return matchesType && matchesQuery
@@ -73,15 +74,15 @@ export default function App() {
           </span>
           <span>
             <strong>Project Trace</strong>
-            <small>History, with the why attached.</small>
+            <small>{import.meta.env.VITE_USE_MOCK_API === 'true' ? '範例資料' : repo}</small>
           </span>
         </a>
         <IdentityInput actor={actor} onChange={setActor} />
         <div className="sync-state" aria-live="polite">
           <span className={isRefreshing ? 'sync-dot sync-dot--active' : 'sync-dot'} />
-          <span>{isRefreshing ? 'Syncing timeline…' : formatUpdatedAt(lastUpdatedAt)}</span>
+          <span>{isRefreshing ? '同步中…' : formatUpdatedAt(lastUpdatedAt)}</span>
           <button type="button" onClick={refresh} disabled={isLoading || isRefreshing}>
-            Refresh
+            重新載入
           </button>
         </div>
       </header>
@@ -89,16 +90,16 @@ export default function App() {
       <main id="top">
         <section className="hero">
           <div>
-            <span className="hero__kicker">Group 13 · Project history</span>
-            <h1>See what changed.<br />Understand why.</h1>
-            <p>
-              Decisions and pull requests in one shared timeline, so context does not
-              disappear between files and tabs.
-            </p>
+            <h1>開發決策時間軸</h1>
+            {repo && (
+              <a className="source-link" href={`https://github.com/${repo}`} target="_blank" rel="noreferrer">
+                {repo} ↗
+              </a>
+            )}
           </div>
-          <dl className="stats" aria-label="Timeline summary">
+          <dl className="stats" aria-label="時間軸統計">
             <div>
-              <dt>Decisions</dt>
+              <dt>決策</dt>
               <dd>{decisionCount}</dd>
             </div>
             <div>
@@ -106,7 +107,7 @@ export default function App() {
               <dd>{pullRequestCount}</dd>
             </div>
             <div>
-              <dt>Links</dt>
+              <dt>關聯</dt>
               <dd>{linkCount}</dd>
             </div>
           </dl>
@@ -115,22 +116,21 @@ export default function App() {
         <section className="workspace" aria-labelledby="workspace-title">
           <div className="workspace__header">
             <div>
-              <span className="section-label">Timeline</span>
-              <h2 id="workspace-title">Project activity</h2>
+              <h2 id="workspace-title">PR 與決策</h2>
             </div>
             <label className="search-field">
-              <span className="sr-only">Search timeline</span>
+              <span className="sr-only">搜尋時間軸</span>
               <span aria-hidden="true">⌕</span>
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search title, context, or author"
+                placeholder="搜尋 PR 編號、標題、內容或作者"
               />
             </label>
           </div>
 
-          <div className="filter-row" aria-label="Filter timeline">
+          <div className="filter-row" aria-label="篩選時間軸">
             {filters.map((filter) => (
               <button
                 type="button"
@@ -146,8 +146,20 @@ export default function App() {
 
           {error && (
             <div className="error-banner" role="alert">
-              <span>{error}</span>
-              <button type="button" onClick={refresh}>Try again</button>
+              <span>同步失敗。{lastUpdatedAt && '目前顯示上次同步的資料。'}{error}</span>
+              <button type="button" onClick={refresh} disabled={isLoading || isRefreshing}>重試</button>
+            </div>
+          )}
+
+          {warnings.length > 0 && (
+            <div className="timeline-notice" role="status">
+              <div>{warnings[0]}</div>
+              {warnings.length > 1 && (
+                <details>
+                  <summary>其餘 {warnings.length - 1} 則提醒</summary>
+                  {warnings.slice(1).map((warning, i) => <div key={i}>{warning}</div>)}
+                </details>
+              )}
             </div>
           )}
 
@@ -156,9 +168,9 @@ export default function App() {
               {isLoading ? (
                 <div className="loading-state" role="status">
                   <span className="loader" aria-hidden="true" />
-                  <span>Loading project history…</span>
+                  <span>正在載入 PR 與決策…</span>
                 </div>
-              ) : (
+              ) : error && !lastUpdatedAt ? null : (
                 <LinkBoard
                   events={filteredEvents}
                   allEvents={events}
@@ -166,18 +178,18 @@ export default function App() {
                   selectedId={selectedId}
                   onSelect={setSelectedId}
                   actor={actor}
-                  onChanged={refresh}
+                  onChanged={reloadLinks}
                   onNeedActor={() => document.getElementById('identity-name')?.focus()}
                 />
               )}
             </div>
-            <div className="detail-column">
+            <div className="detail-column" key={selectedId}>
               <ContentPanel event={selectedEvent} />
               <LinkStatus
                 event={selectedEvent}
                 events={events}
                 actor={actor}
-                onChanged={refresh}
+                onChanged={reloadLinks}
               />
             </div>
           </div>

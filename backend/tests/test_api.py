@@ -16,7 +16,7 @@ class TestApi:
     def setup_method(self):
         self.temp = TemporaryDirectory()
         database_url = f"sqlite:///{Path(self.temp.name) / 'data' / 'app.db'}"
-        self.environment = patch.dict(os.environ, {"DATABASE_URL": database_url})
+        self.environment = patch.dict(os.environ, {"DATABASE_URL": database_url, "TIMELINE_SOURCE": "snapshot"})
         self.environment.start()
         migrate()
         self.client = TestClient(app)

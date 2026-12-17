@@ -1,9 +1,4 @@
-"""Small checked-in repository snapshot for the CP2 walking skeleton.
-
-Live GitHub/DECISIONS.md synchronization is intentionally deferred. The API
-combines this snapshot with SQLite-backed links so two browsers can exercise
-the real collaboration flow now.
-"""
+"""Explicit offline demo fixture. Live mode reads the configured public repository."""
 
 REPOSITORY = "HaKkaz/NYCU-AI-in-the-Loop-in-Software-Project-Cycle"
 
@@ -79,6 +74,3 @@ PULL_REQUESTS = [
         "url": f"https://github.com/{REPOSITORY}/pull/22",
     },
 ]
-
-DECISION_IDS = {decision["id"] for decision in DECISIONS}
-PR_NUMBERS = {pull_request["number"] for pull_request in PULL_REQUESTS}

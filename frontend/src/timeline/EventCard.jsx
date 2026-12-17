@@ -1,15 +1,11 @@
-const typeLabels = {
-  decision: 'Decision',
-  pull_request: 'Pull request',
-}
-
 const typeIcons = {
   decision: 'D',
   pull_request: 'PR',
 }
 
 function formatDate(value) {
-  return new Intl.DateTimeFormat('en', {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  return new Intl.DateTimeFormat('zh-TW', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -33,15 +29,18 @@ export default function EventCard({ event, isSelected, onSelect, children }) {
       </span>
       <span className="event-card__body">
         <span className="event-card__eyebrow">
-          <span>{typeLabels[event.type]}</span>
+          <span>
+            {event.type === 'decision' ? '決策' : `PR #${event.number}`}
+            {event.state === 'open' && ' · 未合併'}
+          </span>
           <time dateTime={event.occurredAt}>{formatDate(event.occurredAt)}</time>
         </span>
         <strong>{event.title}</strong>
         <span className="event-card__summary">
-          {event.summary || 'No additional description.'}
+          {event.summary || '沒有提供說明。'}
         </span>
         <span className="event-card__meta">
-          <span>by {event.author}</span>
+          <span>{event.author}</span>
           {children}
         </span>
       </span>

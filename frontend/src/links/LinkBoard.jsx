@@ -6,8 +6,8 @@ import { statusLabel } from './status.js'
 import './links.css'
 
 const COLUMNS = [
-  { type: 'pull_request', title: 'Pull requests', empty: 'No matching pull requests.' },
-  { type: 'decision', title: 'Decisions', empty: 'No matching decisions.' },
+  { type: 'pull_request', title: 'Pull requests', empty: '找不到 PR。請確認專案有開啟中或已合併的 PR，或清除搜尋條件。' },
+  { type: 'decision', title: '決策', empty: '找不到決策。請清除搜尋條件，或檢查預設分支根目錄的 DECISIONS.md。' },
 ]
 
 const LEGEND = ['confirmed', 'pending', 'disputed']
@@ -52,7 +52,7 @@ function popoverPosition(layout, anchorId, anchorType) {
 }
 
 function hintText({ canLink, actor, drag, draft, notice }) {
-  if (!canLink) return '切回 All events，就能在 PR 和決策之間拉線建立關聯。'
+  if (!canLink) return '切回「全部」，就能在 PR 和決策之間拉線建立關聯。'
   if (!actor) return '先在頁面上方輸入你的名字，才能拉線建立關聯。'
   if (drag) {
     return drag.hoverId
@@ -190,8 +190,8 @@ export default function LinkBoard({
     return (
       <div className="empty-state" role="status">
         <div className="empty-state__mark">0</div>
-        <h2>No matching events</h2>
-        <p>Try a different search or event filter.</p>
+        <h2>找不到符合的項目</h2>
+        <p>請清除篩選條件，或確認指定專案有 PR 和 DECISIONS.md。</p>
       </div>
     )
   }

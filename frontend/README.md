@@ -15,7 +15,7 @@ Open <http://localhost:5173>. Vite forwards `/api` to the FastAPI backend on por
 
 ### Optional frontend-only mock
 
-The integration branch includes `GET /api/timeline`, `POST /api/links` and `PATCH /api/links/{id}`. To work on the interface without starting that backend, create `frontend/.env.local`:
+Live mode uses the [backend repository settings](../README.md#use-your-repository), `GET /api/timeline`, `POST /api/links` and `PATCH` or `DELETE /api/links/{id}`. To work on the interface without starting that backend, create `frontend/.env.local`:
 
 ```sh
 VITE_USE_MOCK_API=true
@@ -26,8 +26,9 @@ Restart `npm run dev`. The mock (`src/timeline/timelineMock.js`, `src/api/linksM
 ## Try the link flow
 
 1. Enter a name in the top bar. It is kept in this browser only (spec F11).
-2. Drag a decision card onto a PR card, add an optional comment, and press 建立關聯. The new link is 待確認.
+2. Draw a line from the dot on a decision card to a PR card, add an optional comment, and press 建立關聯. The new link is 待確認.
 3. In another browser session enter a different name, select the same decision, and use 確認 or 提出疑問 under 關聯狀態.
+4. To remove a pending or disputed link, return to its creator’s session and choose 撤回, then 確定撤回. A confirmed link must be disputed first.
 
 ## Tests and build
 
