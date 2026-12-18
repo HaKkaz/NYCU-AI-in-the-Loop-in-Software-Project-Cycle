@@ -86,8 +86,34 @@ describe('LinkStatus (F3, F5–F9)', () => {
 
     const [url, init] = fetch.mock.calls[0]
     expect(url).toBe('/api/links/1')
+    expect(init.method).toBe('PATCH')
     expect(JSON.parse(init.body)).toEqual({ action: 'dispute', actor: 'HaKkaz', comment: 'migration 在 #16' })
     expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('withdraws through DELETE only after the creator confirms (F8)', async () => {
+    const user = userEvent.setup()
+    const onChanged = vi.fn()
+    respond(200, { id: 1, status: 'withdrawn' })
+    renderStatus({ actor: 'iris2617', onChanged })
+
+    await user.click(screen.getByRole('button', { name: '撤回' }))
+    expect(screen.getByText(/保留操作歷程/)).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('留言（選填）'), '  應連到 #16 ')
+    await user.click(screen.getByRole('button', { name: '確定撤回' }))
+
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('/api/links/1')
+    expect(init.method).toBe('DELETE')
+    expect(JSON.parse(init.body)).toEqual({ actor: 'iris2617', comment: '應連到 #16' })
+    expect(onChanged).toHaveBeenCalledOnce()
+  })
+
+  it('explains how to correct a confirmed link without bypassing the dispute', () => {
+    renderStatus({ actor: 'iris2617', events: buildEvents('confirmed') })
+    expect(screen.queryByRole('button', { name: '撤回' })).not.toBeInTheDocument()
+    expect(screen.getByText(/請先提出疑問/)).toBeInTheDocument()
   })
 
   it('shows the backend detail when an action is refused', async () => {

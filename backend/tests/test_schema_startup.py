@@ -35,11 +35,11 @@ class SchemaStartupTests(unittest.TestCase):
             db.execute("INSERT INTO link (decision_id, pr_number, created_by) VALUES (?, ?, ?)", ("d", 1, "A"))
 
         before = self.db_path.read_bytes()
-        with self.assertRaisesRegex(ValueError, "expected 2"), TestClient(app):
+        with self.assertRaisesRegex(ValueError, "expected 3"), TestClient(app):
             pass
         self.assertEqual(self.db_path.read_bytes(), before)
 
-        self.assertEqual(migrate(), 2)
+        self.assertEqual(migrate(), 3)
         after = self.db_path.read_bytes()
         for _ in range(2):
             with TestClient(app) as client:

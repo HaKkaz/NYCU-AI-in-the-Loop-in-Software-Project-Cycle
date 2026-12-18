@@ -1,3 +1,4 @@
+import { formatErrorDetail } from '../api/errors.js'
 import { mockTimelineResponse } from './timelineMock.js'
 
 const TIMELINE_ENDPOINT = '/api/timeline'
@@ -76,6 +77,7 @@ function extractItems(payload) {
   if (Array.isArray(payload?.events)) return payload.events
 
   const decisions = (payload?.decisions ?? []).map((decision) => ({
+    source_url: payload.repo ? `https://github.com/${payload.repo}/blob/HEAD/DECISIONS.md` : null,
     ...decision,
     event_type: 'decision',
   }))
@@ -110,6 +112,9 @@ function normalizeEvent(event, index) {
     ),
     type,
     number: event.number ?? null,
+    state: event.state,
+    why: event.why,
+    raw: event.raw,
     title:
       event.title ??
       event.name ??
@@ -121,7 +126,7 @@ function normalizeEvent(event, index) {
     sourceUrl: event.source_url ?? event.html_url ?? event.url ?? null,
     sourceLabel:
       event.source_label ??
-      (type === 'decision' ? 'DECISIONS.md' : 'View on GitHub'),
+      (type === 'decision' ? 'DECISIONS.md' : '在 GitHub 查看 PR'),
     linkedPullRequests: (
       event.linked_pull_requests ??
       event.links ??
@@ -152,22 +157,31 @@ function waitForMock(signal) {
   })
 }
 
-export async function getTimeline({ signal } = {}) {
+function readTimeline(payload) {
+  return {
+    events: normalizeTimelineResponse(payload),
+    repo: payload.repo,
+    warnings: payload.warnings ?? [],
+  }
+}
+
+export async function getTimeline({ signal, refresh = false } = {}) {
   if (import.meta.env.VITE_USE_MOCK_API === 'true') {
     await waitForMock(signal)
-    return normalizeTimelineResponse(mockTimelineResponse)
+    return readTimeline(mockTimelineResponse)
   }
 
-  const response = await fetch(TIMELINE_ENDPOINT, {
+  const url = refresh ? `${TIMELINE_ENDPOINT}?refresh=1` : TIMELINE_ENDPOINT
+  const response = await fetch(url, {
     headers: { Accept: 'application/json' },
     signal,
   })
 
   if (!response.ok) {
     const detail = await response.json().catch(() => null)
-    throw new Error(detail?.detail ?? `Timeline request failed (${response.status})`)
+    throw new Error(formatErrorDetail(detail?.detail, response.status))
   }
 
-  return normalizeTimelineResponse(await response.json())
+  return readTimeline(await response.json())
 }
 

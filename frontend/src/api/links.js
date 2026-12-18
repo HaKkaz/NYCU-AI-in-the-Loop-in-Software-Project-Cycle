@@ -56,15 +56,15 @@ export function createLink({ decisionId, prNumber, actor, comment = null }) {
   return sendJson(LINKS_ENDPOINT, 'POST', body)
 }
 
-// F5–F8 — PATCH /api/links/{id}. `action` is one of confirm, dispute,
-// respond, withdraw (spec §7). Resolves with the updated Link and its events.
+// F5–F8 — DELETE uses the same withdrawal rules and retains the event history.
 export function updateLink(linkId, { action, actor, comment = null }) {
   const body = {
-    action,
     actor: normalizeActor(actor),
     comment: normalizeComment(comment),
   }
 
-  if (shouldUseMock()) return mockUpdateLink(Number(linkId), body)
-  return sendJson(`${LINKS_ENDPOINT}/${encodeURIComponent(linkId)}`, 'PATCH', body)
+  if (shouldUseMock()) return mockUpdateLink(Number(linkId), { action, ...body })
+  const url = `${LINKS_ENDPOINT}/${encodeURIComponent(linkId)}`
+  if (action === 'withdraw') return sendJson(url, 'DELETE', body)
+  return sendJson(url, 'PATCH', { action, ...body })
 }

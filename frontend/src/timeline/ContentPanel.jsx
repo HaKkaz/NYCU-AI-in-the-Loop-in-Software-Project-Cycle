@@ -1,10 +1,6 @@
-const typeLabels = {
-  decision: 'Decision record',
-  pull_request: 'Pull request',
-}
-
 function formatDate(value) {
-  return new Intl.DateTimeFormat('en', {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  return new Intl.DateTimeFormat('zh-TW', {
     dateStyle: 'long',
     timeStyle: 'short',
   }).format(new Date(value))
@@ -15,15 +11,18 @@ export default function ContentPanel({ event }) {
     return (
       <aside className="content-panel content-panel--empty">
         <span className="content-panel__empty-icon">↖</span>
-        <h2>Select an event</h2>
-        <p>Choose a decision or pull request to inspect its context.</p>
+        <h2>檢視原文與關聯</h2>
+        <p>請點選一張決策或 PR 卡片。</p>
       </aside>
     )
   }
 
   return (
-    <aside className="content-panel" aria-label="Selected event details">
-      <div className="content-panel__type">{typeLabels[event.type]}</div>
+    <aside className="content-panel" aria-label="詳細資料">
+      <div className="content-panel__type">
+        {event.type === 'decision' ? '決策' : `PR #${event.number}`}
+        {event.state === 'open' && ' · 未合併'}
+      </div>
       <h2>{event.title}</h2>
       <div className="content-panel__facts">
         <span>{event.author}</span>
@@ -32,8 +31,15 @@ export default function ContentPanel({ event }) {
       </div>
 
       <p className="content-panel__summary">
-        {event.summary || 'No additional description was provided.'}
+        {event.summary || '沒有提供說明。'}
       </p>
+      {event.why && <p className="content-panel__summary"><strong>原因</strong><br />{event.why}</p>}
+      {event.raw && (
+        <details className="decision-source">
+          <summary>查看決策原文</summary>
+          <pre>{event.raw}</pre>
+        </details>
+      )}
 
       {event.sourceUrl ? (
         <a className="source-link" href={event.sourceUrl} target="_blank" rel="noreferrer">
@@ -41,9 +47,8 @@ export default function ContentPanel({ event }) {
           <span aria-hidden="true">↗</span>
         </a>
       ) : (
-        <div className="source-label">Source: {event.sourceLabel}</div>
+        <div className="source-label">來源 {event.sourceLabel}</div>
       )}
-
     </aside>
   )
 }

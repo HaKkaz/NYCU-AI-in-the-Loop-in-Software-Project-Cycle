@@ -98,3 +98,15 @@
 **Why:** In the second prototype the form appeared in the right-hand panel, away from where the line had just been dropped, and nothing showed that the link still had to be confirmed there. Opening the composer at the drop point puts the next step where the user is already looking, and Enter finishes the link without moving the pointer.
 **Alternative rejected:** Showing the form in the right-hand panel, as in the second prototype, or keeping the composer fixed to the bottom-right corner of the window, as in #18.
 **Led by:** 林品安 (HaKkaz)
+
+## 2026-12-17 — Scope links to the configured public repository
+**What:** Read the repository selected by `GITHUB_REPO` on the backend. Cache its decisions and open or merged PRs for ten minutes. Read links from SQLite on every poll and scope them to that repository. Keep the CP2 records accessible in explicit snapshot mode.
+**Why:** PR numbers and decision headings can overlap between projects. Switching the server's configuration must not expose another team's links or let a client update them by id. Reusing a cached GitHub response keeps five-second polls affordable.
+**Alternative rejected:** Reusing the same set of links for every project or requiring users to discard the old database when switching projects.
+**Led by:** Proposed for review in iris2617's implementation draft.
+
+## 2026-12-17 — Remove a link through the existing withdrawal rules
+**What:** Route DELETE through the same transition and write transaction as PATCH with action `withdraw`. Keep the original history and release the pair for linking again.
+**Why:** A mistaken line should disappear from both screens while preserving who created it and why it was removed. Both endpoints must enforce the same creator and status checks.
+**Alternative rejected:** Deleting the row and its events would discard the review history required by F9.
+**Led by:** Proposed for review in iris2617's implementation draft.

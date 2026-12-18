@@ -1,12 +1,12 @@
 x-database: &database
-  environment:
-    DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/app.db}
   volumes:
     - ./backend/data:/srv/backend/data
 
 services:
   migrate:
     <<: *database
+    environment: &db-env
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/app.db}
     build:
       context: ./backend
       target: migrate
@@ -14,6 +14,11 @@ services:
 
   api:
     <<: *database
+    environment:
+      <<: *db-env
+      GITHUB_REPO: ${GITHUB_REPO:-HaKkaz/NYCU-AI-in-the-Loop-in-Software-Project-Cycle}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      TIMELINE_SOURCE: ${TIMELINE_SOURCE:-github}
     build:
       context: ./backend
       target: api

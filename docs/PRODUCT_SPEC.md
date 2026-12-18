@@ -101,6 +101,7 @@
 
 ### F1 載入 repo
 
+- 後端預設從本組公開 repo 載入，指定其他專案後重啟後端。只有明確設定 `TIMELINE_SOURCE=snapshot` 才會使用 CP2 離線展示資料。
 - 目標 repo 由環境變數 `GITHUB_REPO` 設定，格式為 `owner/name`。`[預設]`
 - 讀取 default branch 根目錄的 `DECISIONS.md`。
 - 讀取 PR 的範圍：已合併的 PR 和 open 的 PR；關閉但未合併的不顯示。`[預設]`
@@ -223,7 +224,7 @@
 | `created_at` | `datetime` | UTC |
 | `updated_at` | `datetime` | UTC |
 
-同一組（`decision_id`, `pr_number`）在 `status != "withdrawn"` 的範圍內必須唯一。
+資料庫內部以 `repo` 區隔來源，API 每次只讀寫目前設定的 repo。第 3 版 migration 將 CP2 的關聯保留在 `snapshot`，不改動歷程。每個 repo 內同一組（`decision_id`, `pr_number`）在 `status != "withdrawn"` 的範圍內必須唯一。
 
 ### LinkEvent（SQLite）
 
@@ -292,6 +293,16 @@ Query：`refresh=1`（選填，略過 GitHub 快取）
 ```
 
 成功回 `200` 和更新後的 `Link`（含 `events`）。關聯不存在回 `404`；不允許的轉換回 `409`；缺少必填留言回 `422`。
+
+### `DELETE /api/links/{id}`
+
+```json
+{ "actor": "Alex", "comment": "應該連到另外一支 PR" }
+```
+
+F8 的撤回操作。僅建立者可以撤回待確認或有疑問的關聯。成功回 `200`，包含狀態為 `withdrawn` 的關聯和歷程。時間軸不再顯示這條線，同一組決策與 PR 可以重新建立關聯。資料庫保留原紀錄。舊的 `PATCH` 加 `withdraw` 仍可使用。
+
+關聯不存在或屬於其他 repo 回 `404`，操作者或狀態不符回 `409`，缺少操作者回 `422`。已確認的關聯須先提出疑問才能由建立者撤回。
 
 ### 錯誤格式
 
@@ -377,3 +388,4 @@ frontend/src/           Timeline、ContentPanel、LinkStatus、api.js（F2、F3�
 | v0.2 | 2026-11-29 | 資料庫實作用標準函式庫 sqlite3，schema 由編號 SQL migration 維護。 |
 | v0.3 | 2026-11-29 | §7 規則 2 補上 409 優先於 422；§16 新增名字比對的待決事項。 |
 | v0.4 | 2026-12-15 | F2、F4、§11：PR 和決策改成左右兩欄，用拉線建立關聯，取代把決策卡片拖到 PR 上。 |
+| v0.5 | 2026-12-17 | F1、F8、§8、§10：公開 GitHub repo 匯入、依來源區隔關聯，提供保留歷程的 DELETE 撤回路由。 |

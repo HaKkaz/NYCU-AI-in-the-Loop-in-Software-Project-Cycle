@@ -20,7 +20,10 @@ class DuplicateLink(Exception):
 
 
 def _read(db: sqlite3.Connection, link_id: int) -> dict[str, Any]:
-    link = db.execute("SELECT * FROM link WHERE id = ?", (link_id,)).fetchone()
+    link = db.execute(
+        "SELECT id, decision_id, pr_number, status, created_by, created_at, updated_at "
+        "FROM link WHERE id = ?", (link_id,),
+    ).fetchone()
     if link is None:
         raise LinkNotFound(f"Link {link_id} does not exist. Reload the timeline to see the current links.")
     events = db.execute("SELECT * FROM link_event WHERE link_id = ? ORDER BY at, id", (link_id,))
@@ -33,22 +36,27 @@ def get_link(link_id: int) -> dict[str, Any]:
         return _read(db, link_id)
 
 
-def list_links() -> list[dict[str, Any]]:
+def list_links(*, repo: str = "snapshot") -> list[dict[str, Any]]:
     """Return active links and their histories in creation order."""
     with connect(read_only=True) as db:
+        # Read the ids and all their events from the same SQLite snapshot.
+        db.execute("BEGIN")
         rows = db.execute(
-            "SELECT id FROM link WHERE status <> 'withdrawn' ORDER BY created_at, id"
+            "SELECT id FROM link WHERE repo = ? AND status <> 'withdrawn' ORDER BY created_at, id",
+            (repo,),
         )
         return [_read(db, row["id"]) for row in rows]
 
 
-def create_link(decision_id: str, pr_number: int, actor: str, comment: str | None = None) -> dict[str, Any]:
+def create_link(
+    decision_id: str, pr_number: int, actor: str, comment: str | None = None, *, repo: str = "snapshot"
+) -> dict[str, Any]:
     """Create a pending link and its `create` event together, and return the link (F4)."""
     with connect() as db:
         try:
             link_id = db.execute(
-                "INSERT INTO link (decision_id, pr_number, created_by) VALUES (?, ?, ?)",
-                (decision_id, pr_number, actor),
+                "INSERT INTO link (repo, decision_id, pr_number, created_by) VALUES (?, ?, ?, ?)",
+                (repo, decision_id, pr_number, actor),
             ).lastrowid
         except sqlite3.IntegrityError as exc:
             # The partial unique index is the only authority on duplicates: checking
@@ -73,13 +81,17 @@ def update_link(
     action: str,
     actor: str,
     comment: str | None = None,
+    *,
+    repo: str = "snapshot",
 ) -> dict[str, Any]:
     """Apply one state-machine action and append its event atomically."""
     with connect() as db:
         # Serialize the read/check/write sequence so two reviewers cannot both
         # transition the same stale state.
         db.execute("BEGIN IMMEDIATE")
-        current = db.execute("SELECT * FROM link WHERE id = ?", (link_id,)).fetchone()
+        current = db.execute(
+            "SELECT status, created_by FROM link WHERE id = ? AND repo = ?", (link_id, repo)
+        ).fetchone()
         if current is None:
             raise LinkNotFound(
                 f"Link {link_id} does not exist. Reload the timeline to see the current links."

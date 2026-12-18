@@ -4,22 +4,29 @@ Group 13 final project for CSIC30216, Fall 2026.
 
 Project Trace puts decisions recorded in `DECISIONS.md` and GitHub pull requests on one timeline. A team member can inspect the context behind a change and associate a decision with the PR that implements it.
 
-## CP2 status
+## Use your repository
 
-The repository currently contains:
+The backend reads one public GitHub repository per deployment. By default it loads this team's live decisions and PRs. To use another repository, set `GITHUB_REPO` to `owner/name` **in the API terminal** before starting the server. For example, use `$env:GITHUB_REPO = "owner/name"` in PowerShell or `export GITHUB_REPO=owner/name` in Bash. Restart the API and reload the page after changing it.
 
-- a React board with pull requests and decisions in two columns, a content panel, identity input, a link composer that opens when a line is drawn between a decision and a pull request, a link status area and five-second polling;
-- FastAPI routes for the timeline and create/update link operations;
-- versioned SQLite migrations and link-event history constraints;
-- a tested Python link state machine and transactional link store;
-- a checked-in repository snapshot for the minimum CP2 demo; and
-- automated frontend and backend tests.
+Add a UTF-8 file named `DECISIONS.md` at the root of the default branch in the target repository. Use one section per decision, for example
 
-The CP2 integration branch exposes `GET /api/timeline`, `POST /api/links` and `PATCH /api/links/{id}`. Two browser sessions can therefore create and review the same SQLite-backed link. The timeline records are a checked-in snapshot rather than a live GitHub import; this deliberate minimum-prototype boundary is recorded in [`docs/cp2/SUBMISSION_STATUS.md`](docs/cp2/SUBMISSION_STATUS.md) and [`docs/cp2/EVALUATION_REPORT.md`](docs/cp2/EVALUATION_REPORT.md).
+```markdown
+## 2026-12-17 — Store links in SQLite
+**What:** Keep a decision’s PR references and their history in one file.
+**Why:** Both collaborators need to see the same review state after a restart.
+**Led by:** Alex
+```
 
-## Run the minimum shared prototype
+Open and merged PRs appear automatically. A missing file leaves the PRs visible with a warning. If a heading's date or title changes, the old link can lose its match. The API reports this in `warnings`. Keep headings stable.
 
-Requirements: Python 3.11 or later and Node.js 20.19 or later.
+- **Refresh** — the page polls SQLite every five seconds. GitHub results are cached for ten minutes per API process. Select **重新載入** to fetch GitHub immediately. After an upstream error, normal polls wait 30 seconds before retrying GitHub. Each fetch reads up to five pages of PRs and returns at most 200 eligible ones.
+- **Credentials** — public access works without a token. For a higher rate limit, optionally set `GITHUB_TOKEN` in the backend environment. Use read-only access. Never put it in a `VITE_` variable or a tracked file. The tool only reads GitHub. Private repositories are unsupported.
+- **Offline demo** — set `TIMELINE_SOURCE=snapshot` on the backend and restart to use the CP2 data. Set it back to `github` for live data. Version 3 of the schema preserves pre-upgrade links and events in the snapshot. Live links are separate for each repository, even when PR numbers and decision IDs match.
+- **Remove a link** — its creator opens the decision or PR, chooses **撤回**, then **確定撤回**. A confirmed link requires **提出疑問** with a reason first. The active line disappears for both people. Its event history stays in SQLite and the pair can be linked again. Names are self-reported, so use this prototype with trusted teammates.
+
+## Run the shared prototype
+
+Use Python 3.11+ and Node.js 20.19+ or 22.12+. Run the migration again when upgrading from CP2.
 
 1. Start the API from one terminal:
 
@@ -40,7 +47,7 @@ Requirements: Python 3.11 or later and Node.js 20.19 or later.
 
 3. Open <http://localhost:5173> in a regular and a private browser window. In the first window enter one name, pull a line from the dot on a decision card to a PR card, and press Enter in the box that opens. In the second enter another name, select the same record and confirm or dispute the pending link. Both sessions read and write the same SQLite file.
 
-The optional browser-local mock remains available for isolated frontend work by setting `VITE_USE_MOCK_API=true`, but it is not the CP2 shared prototype.
+For isolated UI work without a server, `VITE_USE_MOCK_API=true` uses a tab-local mock. Keep that flag off to share links, including in the offline demo.
 
 ## Run backend migrations and tests
 
@@ -54,7 +61,7 @@ python -m app.links.migrate --check
 python -m pytest
 ```
 
-From the repository root, the migration/startup containers can also be checked with:
+To run the API in Docker, set the same variables in the shell or an untracked root `.env` file. Compose passes the optional token only to the API. Start the frontend separately as above.
 
 ```sh
 docker compose run --build --rm migrate
@@ -64,6 +71,10 @@ docker compose up --build api
 FastAPI exposes its generated API reference at <http://localhost:8000/docs>.
 
 Set `DATABASE_URL` to choose another SQLite file. The default is `backend/data/app.db`.
+
+## Check the current version
+
+From `frontend/`, run `npm test` and `npm run build`. The backend test suite above uses mock GitHub responses and temporary SQLite files. To verify live access, open <http://localhost:8000/api/timeline> and check `repo`, `decisions`, `pull_requests` and `warnings` against the selected repository. Confirm a new link appears in another browser session and check that only its creator can withdraw it.
 
 ## Verification recorded for CP2
 
