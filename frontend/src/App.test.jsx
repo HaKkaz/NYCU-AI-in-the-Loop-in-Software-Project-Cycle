@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App.jsx'
 
@@ -16,11 +17,13 @@ const timeline = {
 }
 
 beforeEach(() => {
+  window.localStorage.clear()
   vi.stubEnv('VITE_USE_MOCK_API', 'false')
   vi.stubGlobal('fetch', vi.fn())
 })
 
 afterEach(() => {
+  window.localStorage.clear()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   vi.useRealTimers()
@@ -61,4 +64,107 @@ it('lets a slow import finish and uses the cache on each poll (F1, F10)', async 
   await act(() => vi.advanceTimersByTimeAsync(5000))
   expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/timeline', '/api/timeline'])
   expect(screen.queryByText(timeline.warnings[0])).not.toBeInTheDocument()
+})
+
+it('creates a link by keyboard to a PR hidden by the board filter', async () => {
+  const user = userEvent.setup()
+  const source = {
+    ...timeline,
+    pull_requests: [timeline.pull_requests[0], {
+      ...timeline.pull_requests[0], number: 280, title: 'Another PR',
+    }],
+  }
+  const link = {
+    id: 9, decision_id: timeline.decisions[0].id, pr_number: 28,
+    status: 'pending', created_by: 'Alice', events: [],
+  }
+  window.localStorage.setItem('project-trace.actor', 'Alice')
+  fetch.mockResolvedValueOnce(Response.json(source))
+  render(<App />)
+
+  await user.type(screen.getByRole('searchbox', { name: '搜尋時間軸' }), 'Select DB')
+  await user.click(await screen.findByRole('button', { name: '搜尋並連結PR' }))
+  const search = screen.getByRole('searchbox', { name: '搜尋要連結的PR' })
+  expect(search).toHaveFocus()
+  await user.keyboard('#28')
+  const results = within(screen.getByRole('list', { name: '可連結的PR' }))
+  expect(results.getAllByRole('button')).toHaveLength(1)
+  expect(results.getByRole('button')).toHaveTextContent('#28 First tables')
+  await user.tab()
+  await user.keyboard('{Enter}')
+  const dialog = within(screen.getByRole('dialog', { name: '建立關聯' }))
+  expect(dialog.getByText('Select DB')).toBeInTheDocument()
+  expect(fetch).toHaveBeenCalledTimes(1)
+
+  fetch.mockResolvedValueOnce(Response.json(link, { status: 201 }))
+  fetch.mockResolvedValueOnce(Response.json({ ...source, links: [link] }))
+  await user.keyboard('migration{Enter}')
+  expect(fetch.mock.calls[1][0]).toBe('/api/links')
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+    decision_id: timeline.decisions[0].id, pr_number: 28, actor: 'Alice', comment: 'migration',
+  })
+  expect(await screen.findByText('已建立關聯，等待另一位成員確認。')).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('searchbox', { name: '搜尋時間軸' })).toHaveValue('Select DB')
+  expect(within(screen.getByRole('region', { name: '關聯狀態' })).getByText('待確認')).toBeInTheDocument()
+})
+
+it('finds decisions by rationale from a PR and omits active pairs', async () => {
+  const user = userEvent.setup()
+  window.localStorage.setItem('project-trace.actor', 'Alice')
+  fetch.mockResolvedValueOnce(Response.json({
+    ...timeline,
+    decisions: [...timeline.decisions, {
+      id: '2026-12-18-db-backup', date: '2026-12-18', title: 'Back up DB',
+      what: 'Schedule backups', why: 'Shared transactions need recovery',
+    }],
+    links: [{
+      id: 9, decision_id: timeline.decisions[0].id, pr_number: 28,
+      status: 'confirmed', created_by: 'Bob', events: [],
+    }],
+  }))
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'PR', exact: true }))
+  await user.click(screen.getByRole('button', { name: '搜尋並連結決策' }))
+  await user.type(screen.getByRole('searchbox', { name: '搜尋要連結的決策' }), 'shared transactions')
+  const results = within(screen.getByRole('list', { name: '可連結的決策' }))
+  expect(results.getAllByRole('button')).toHaveLength(1)
+  await user.click(results.getByRole('button', { name: /Back up DB/ }))
+  expect(within(screen.getByRole('dialog')).getByText('PR #28')).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  expect(screen.getByRole('searchbox', { name: '搜尋要連結的決策' })).toHaveValue('shared transactions')
+  await user.keyboard('{Escape}')
+  expect(screen.getByRole('button', { name: '搜尋並連結決策' })).toHaveFocus()
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('preserves the comment and blocks creation if another teammate links the pair during refresh', async () => {
+  const user = userEvent.setup()
+  window.localStorage.setItem('project-trace.actor', 'Alice')
+  fetch.mockResolvedValueOnce(Response.json(timeline))
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: '搜尋並連結決策' }))
+  await user.click(within(screen.getByRole('list', { name: '可連結的決策' })).getByRole('button'))
+  const comment = screen.getByLabelText('備註（選填）')
+  await user.type(comment, 'draft comment')
+
+  fetch.mockResolvedValueOnce(Response.json({ ...timeline, links: [{
+    id: 9, decision_id: timeline.decisions[0].id, pr_number: 28,
+    status: 'pending', created_by: 'Bob', events: [],
+  }] }))
+  await user.click(screen.getByRole('button', { name: '重新載入' }))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(await dialog.findByRole('status')).toHaveTextContent('已經有關聯')
+  expect(dialog.getByLabelText('備註（選填）')).toHaveValue('draft comment')
+  expect(dialog.getByRole('button', { name: '建立關聯' })).toBeDisabled()
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('asks for a name before opening the picker', async () => {
+  const user = userEvent.setup()
+  fetch.mockResolvedValueOnce(Response.json(timeline))
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: '搜尋並連結決策' }))
+  expect(screen.getByLabelText('你的名字')).toHaveFocus()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

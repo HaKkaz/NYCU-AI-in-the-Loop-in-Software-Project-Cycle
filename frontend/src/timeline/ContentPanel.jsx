@@ -6,7 +6,7 @@ function formatDate(value) {
   }).format(new Date(value))
 }
 
-export default function ContentPanel({ event }) {
+export default function ContentPanel({ event, children }) {
   if (!event) {
     return (
       <aside className="content-panel content-panel--empty">
@@ -29,6 +29,8 @@ export default function ContentPanel({ event }) {
         <span aria-hidden="true">·</span>
         <time dateTime={event.occurredAt}>{formatDate(event.occurredAt)}</time>
       </div>
+
+      {children}
 
       <p className="content-panel__summary">
         {event.summary || '沒有提供說明。'}

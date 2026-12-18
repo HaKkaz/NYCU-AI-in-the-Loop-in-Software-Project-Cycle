@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { createLink } from '../api/links.js'
 import { statusLabel } from './status.js'
 import './links.css'
@@ -20,6 +20,7 @@ export default function LinkComposer({
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const titleId = useId()
 
   const decision = events.find(
     (event) => event.type === 'decision' && event.id === request.decisionId,
@@ -65,7 +66,7 @@ export default function LinkComposer({
     <div
       className="link-composer"
       role="dialog"
-      aria-labelledby="link-composer-title"
+      aria-labelledby={titleId}
       data-placement={placement}
       style={style}
       onKeyDown={(event) => {
@@ -73,11 +74,11 @@ export default function LinkComposer({
       }}
     >
       <form onSubmit={handleSubmit}>
-        <h2 id="link-composer-title">建立關聯</h2>
+        <h2 id={titleId}>建立關聯</h2>
 
         {!decision || !pullRequest ? (
           <p className="link-composer__error" role="alert">
-            找不到這個決策或 PR，可能在同步後被移除了。請關閉後重新拉線。
+            找不到這個決策或 PR，可能在同步後被移除了。請取消後重新選擇。
           </p>
         ) : (
           <>

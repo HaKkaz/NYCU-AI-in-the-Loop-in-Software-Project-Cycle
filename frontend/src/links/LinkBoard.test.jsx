@@ -197,6 +197,20 @@ describe('LinkBoard (F4)', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('dismisses an unfinished line composer when the detail picker opens', () => {
+    const events = buildEvents()
+    const props = { events, selectedId: DECISION_ID, actor: 'Sam', onSelect: vi.fn(), onChanged: vi.fn() }
+    const { rerender } = render(<LinkBoard {...props} />)
+
+    pullLine('Database uses SQLite', 'Add versioned SQLite migrations')
+    fireEvent.pointerUp(window)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    rerender(<LinkBoard {...props} pickerOpen />)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('shows one list and no dots when a type filter hides the other side', () => {
     const events = buildEvents()
     const { container } = renderBoard({
