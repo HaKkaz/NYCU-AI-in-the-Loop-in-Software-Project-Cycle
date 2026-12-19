@@ -376,6 +376,7 @@ export default function LinkBoard({
             actor={actor}
             {...popoverPosition(layout, draft.anchorId, byId.get(draft.anchorId)?.type)}
             onCancel={() => setDraft(null)}
+            onChanged={onChanged}
             onCreated={() => {
               const decision = byId.get(draft.decisionId)
               const pullRequest = byId.get(draft.pullRequestId)
@@ -383,7 +384,6 @@ export default function LinkBoard({
               setNotice(
                 `已連上 PR #${pullRequest.number} 和「${decision.title}」。現在是待確認，要由另一位成員確認。`,
               )
-              onChanged()
             }}
           />
         )}

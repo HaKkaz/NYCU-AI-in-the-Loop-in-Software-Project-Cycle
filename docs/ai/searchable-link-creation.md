@@ -16,3 +16,11 @@ OpenAI Codex (GPT-6) proposed and implemented the detail-panel picker, reused th
 - Codex used Edge with the running FastAPI server and a temporary SQLite database against the group's public GitHub repository. The first test tab selected the SQLite decision while showing only decisions, found PR #15 in the picker, and created a pending link. A second tab used a different test identity, confirmed the link, and the first tab showed the confirmed status after polling. These were automated browser actions, with no independent human participant or measured usability outcome.
 
 The human author's review of the generated changes is pending. The author should record any independent checks and what they retained, corrected or rejected before merge. No approval or code-steward assignment is claimed.
+
+## Revision after code review (2026-12-19)
+
+HaKkaz requested changes on PR #26 after identifying a race: when a pending link creation completes after cancellation and a new target has been selected, the old completion can close the new composer and discard its draft comment.
+
+Codex reproduced the failure in regression tests for the searchable picker and line composer. Both paths failed on the reviewed commit. The revision associates completion with the submitted composer session. A successful write always refreshes the shared timeline, and form dismissal or error feedback applies only to the session that submitted the request. The picker also covers reopening the same pair while its first request is pending. The same shared composer now handles both paths.
+
+After the fix, all 72 frontend tests (including three delayed-response regression cases), 71 backend tests and 107 subtests passed, and the production build passed. The revised code is ready for human re-review.

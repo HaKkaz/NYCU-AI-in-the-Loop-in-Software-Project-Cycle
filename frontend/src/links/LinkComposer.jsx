@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createLink } from '../api/links.js'
 import { statusLabel } from './status.js'
 import './links.css'
@@ -14,6 +14,7 @@ export default function LinkComposer({
   actor,
   onCancel,
   onCreated,
+  onChanged,
   placement = 'below',
   style,
 }) {
@@ -21,6 +22,14 @@ export default function LinkComposer({
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const titleId = useId()
+  const sessionRef = useRef(null)
+
+  // A cancelled composer can be replaced before its POST finishes. Give each
+  // mounted pair a separate session, so only its own completion can close it.
+  useLayoutEffect(() => {
+    sessionRef.current = {}
+    return () => { sessionRef.current = null }
+  }, [request.decisionId, request.pullRequestId])
 
   const decision = events.find(
     (event) => event.type === 'decision' && event.id === request.decisionId,
@@ -37,6 +46,8 @@ export default function LinkComposer({
     event.preventDefault()
     if (!canSubmit) return
 
+    const session = sessionRef.current
+
     setIsSubmitting(true)
     setError(null)
     try {
@@ -46,8 +57,12 @@ export default function LinkComposer({
         actor,
         comment,
       })
-      onCreated(link)
+      // The server may have saved the link even if the form has since closed.
+      // Always reload shared data. Only the submitted session can close its form.
+      onChanged?.()
+      if (sessionRef.current === session) onCreated(link)
     } catch (nextError) {
+      if (sessionRef.current !== session) return
       setError(nextError.message || '建立關聯失敗，請再試一次。')
       setIsSubmitting(false)
     }

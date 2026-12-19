@@ -53,6 +53,7 @@ export default function LinkPicker({
       {notice && <p className="link-picker__notice" role="status">{notice}</p>}
       {open && (targetId ? (
         <LinkComposer
+          key={targetId}
           request={{
             decisionId: isDecision ? source.id : targetId,
             pullRequestId: isDecision ? targetId : source.id,
@@ -61,10 +62,10 @@ export default function LinkPicker({
           actor={actor}
           placement="inline"
           onCancel={() => setTargetId(null)}
+          onChanged={onChanged}
           onCreated={() => {
             close()
             setNotice('已建立關聯，等待另一位成員確認。')
-            onChanged()
           }}
         />
       ) : (

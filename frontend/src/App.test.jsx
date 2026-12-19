@@ -160,6 +160,52 @@ it('preserves the comment and blocks creation if another teammate links the pair
   expect(fetch).toHaveBeenCalledTimes(2)
 })
 
+it.each([28, 29])('refreshes a completed request without closing the new picker for PR #%i', async (nextNumber) => {
+  const user = userEvent.setup()
+  const source = {
+    ...timeline,
+    pull_requests: [timeline.pull_requests[0], {
+      ...timeline.pull_requests[0], number: 29, title: 'Next tables',
+    }],
+  }
+  const firstLink = {
+    id: 9, decision_id: timeline.decisions[0].id, pr_number: 28,
+    status: 'pending', created_by: 'Alice', events: [],
+  }
+  window.localStorage.setItem('project-trace.actor', 'Alice')
+  fetch.mockResolvedValueOnce(Response.json(source))
+  render(<App />)
+
+  await user.click(await screen.findByRole('button', { name: '決策', exact: true }))
+  await user.click(screen.getByRole('button', { name: '搜尋並連結PR' }))
+  const selectTarget = (number) => user.click(within(screen.getByRole('list', { name: '可連結的PR' }))
+    .getByRole('button', { name: new RegExp(`#${number} `) }))
+  await selectTarget(28)
+
+  let finishFirstRequest
+  fetch.mockReturnValueOnce(new Promise(resolve => { finishFirstRequest = resolve }))
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '建立關聯' }))
+  expect(screen.getByRole('button', { name: '建立中…' })).toBeDisabled()
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '取消' }))
+  await selectTarget(nextNumber)
+  await user.type(screen.getByLabelText('備註（選填）'), 'Keep this new draft')
+
+  fetch.mockResolvedValueOnce(Response.json({ ...source, links: [firstLink] }))
+  await act(async () => finishFirstRequest(Response.json(firstLink, { status: 201 })))
+
+  const nextDialog = within(screen.getByRole('dialog'))
+  expect(nextDialog.getByText(`PR #${nextNumber}`)).toBeInTheDocument()
+  expect(nextDialog.getByLabelText('備註（選填）')).toHaveValue('Keep this new draft')
+  if (nextNumber === 28) {
+    expect(nextDialog.getByRole('status')).toHaveTextContent('已經有關聯')
+    expect(nextDialog.getByRole('button', { name: '建立關聯' })).toBeDisabled()
+  } else {
+    expect(nextDialog.getByRole('button', { name: '建立關聯' })).toBeEnabled()
+  }
+  expect(within(screen.getByRole('region', { name: '關聯狀態' })).getByText('待確認')).toBeInTheDocument()
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/timeline', '/api/links', '/api/timeline'])
+})
+
 it('asks for a name before opening the picker', async () => {
   const user = userEvent.setup()
   fetch.mockResolvedValueOnce(Response.json(timeline))
