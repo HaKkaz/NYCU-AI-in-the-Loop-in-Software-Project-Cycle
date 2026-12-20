@@ -53,3 +53,53 @@ The top bar, hero, stats, search, filters, content panel and link status actions
 - Creating a link from the keyboard. The dot only responds to a pointer; card dragging in #18 had the same limit.
 - Decision cards still show 「N linked PRs」, as before this PR, not the count for each status that F2 asks for.
 - No second person has used the board. u7chi and milktea7654 have not yet reviewed the change to F2.
+
+## Detail panel opens on selection · 2026-12-20
+
+- Tool and model: Claude Code in VS Code, run as an agent in HaKkaz's local clone. Claude Opus 5.5 answered prompt 1; Claude Fable 5.2 did the rest. It could read and edit the repository, run `npm`, and drive headless Chrome.
+- Used AI: 林品安 (HaKkaz). Human review is pending.
+
+### Prompts
+
+As typed. Two questions that changed nothing in the repository are left out.
+
+1. 「請查看 Image1，其中有一個側欄在介紹當前選定的 PR or Decision(也就是 image2  的那邊），我覺得這樣畫面太壅擠，你有什麼更好的 Idea?」, with two screenshots.
+2. 「採用 A 方案現在開始實作。」
+3. 「開一個新的 branch， commit 這個修改。」
+4. 「幫我起草，然後跟我說你寫了什麼，等我確認」, for the decision entry, the spec wording and this entry.
+5. 「我剛剛 merge #26 了，你幫我確認一下跟我的branch 衝突什麼把它修好」, then 「改rebase」
+6. 「文件草稿會不會太長，是不是太多冗餘的部分」
+
+The answer to prompt 1 proposed A (show the panel only while a card is selected, and push the board over instead of covering it) and B (a compact header and tabs inside the panel). HaKkaz took A only.
+
+### Produced
+
+- One commit on top of `main`, in `App.jsx`, `links/LinkBoard.jsx`, `timeline/ContentPanel.jsx`, `styles.css`, `links/links.css` and two test files. The backend is unchanged.
+- One `DECISIONS.md` entry and two lines in §11 of `docs/PRODUCT_SPEC.md`. The AI drafted them; HaKkaz owns the wording.
+
+### Decided by the AI, not yet reviewed one by one
+
+Plan A did not cover these. The AI chose them while writing the code:
+
+- Nothing is selected on load. Closing the panel also clears the selection.
+- Pulling a line selects its card but does not open the panel.
+- A selected card that the search or a filter hides is deselected. Before, the first visible card took its place.
+- Esc closes one layer at a time: a text field or a composer keeps the key, then an open link picker closes, then the panel.
+- The panel is 330 to 400px wide and slides in 220ms. Below 980px it stays under the board, as before.
+
+### Changes to teammates' work
+
+- `App.jsx`, `ContentPanel.jsx` and `styles.css` are mostly u7chi's. `links.css` is milktea7654's. iris2617 has commits in all of them.
+- From #26 (u7chi), merged while this branch was open: the six picker tests relied on the first card being selected on load, so each now clicks a card first. The board hint under a type filter now starts with 「點一張卡片，」. u7chi has not seen either change.
+
+### Checks
+
+- `npm test`: 74 passed in 9 files. `npm run build` passed.
+- Headless Chrome against the Vite dev server and the real FastAPI, at 1920, 1280 and 900px wide: the panel opened on a click and closed with × and with Esc; every line still ended on its dot with the panel open; pulling a line left the panel closed; the link picker from #26 worked inside the panel, with Esc closing one layer per press; the page never scrolled sideways. No link was created.
+
+### Not done, not tested
+
+- Firefox, Safari and touch screens. The pointer and keys were sent by script, not by hand.
+- When the panel closes, its content disappears at once; it does not slide out.
+- Below 980px the panel is outside the window until the page is scrolled.
+- No second person has used the new layout. u7chi and milktea7654 have not reviewed it.

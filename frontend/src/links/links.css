@@ -560,15 +560,32 @@
 }
 
 /* Link status (F5–F9): third area of the screen (spec §11) */
+/* The grid track animates between 0 and --detail-width. The panel inside keeps
+   its full width and is clipped, so its text does not rewrap while it slides. */
 .detail-column {
-  display: flex;
   min-width: 0;
+  overflow: hidden;
+}
+
+.detail-column__scroll {
+  display: flex;
+  width: var(--detail-width);
+  min-height: 100%;
   flex-direction: column;
+  border-left: 1px solid var(--line);
   background: #faf9f4;
 }
 
 .detail-column .content-panel {
   flex: 1 0 auto;
+}
+
+@media (max-width: 980px) {
+  .detail-column__scroll {
+    width: auto;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
 }
 
 .link-status {
