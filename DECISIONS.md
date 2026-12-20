@@ -116,3 +116,9 @@
 **Why:** A user searching for one decision can hide its target PR and be forced to clear the search before linking. A pointer gesture alone also makes linking across distant cards difficult. The picker keeps the selected record and its context in view, with the same pending status, comment and review process.
 **Alternative rejected:** Requiring both endpoints to remain visible in the board or adding a separate link API.
 **Led by:** Proposed for review in u7chi's implementation draft.
+
+## 2026-12-20 — The detail panel opens only when a card is selected
+**What:** The content area and the link status (the detail panel) are shown only while a card is selected. Nothing is selected on load, so the board has the full width. A click on a card opens the panel on the right and the board narrows to make room. The × button or Esc closes it and clears the selection. Pulling a line does not open it.
+**Why:** 林品安 found the screen too crowded. The panel took about a third of the workspace even when nobody was reading it, so the two columns were narrow and the card text wrapped early.
+**Alternative rejected:** A panel or pop-up that covers the board. It would hide the column that holds the cards linked to the selected one.
+**Led by:** 林品安 (HaKkaz)
