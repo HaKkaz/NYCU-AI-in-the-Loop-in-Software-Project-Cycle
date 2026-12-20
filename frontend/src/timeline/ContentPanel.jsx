@@ -6,22 +6,30 @@ function formatDate(value) {
   }).format(new Date(value))
 }
 
-export default function ContentPanel({ event, children }) {
-  if (!event) {
-    return (
-      <aside className="content-panel content-panel--empty">
-        <span className="content-panel__empty-icon">↖</span>
-        <h2>檢視原文與關聯</h2>
-        <p>請點選一張決策或 PR 卡片。</p>
-      </aside>
-    )
-  }
+// The detail panel for the selected card. It is only on screen while a card is
+// selected, so there is no empty state: closing it gives the board the full width.
+// `children` go under the facts line; the link picker is placed there.
+export default function ContentPanel({ event, onClose, children }) {
+  if (!event) return null
 
   return (
     <aside className="content-panel" aria-label="詳細資料">
-      <div className="content-panel__type">
-        {event.type === 'decision' ? '決策' : `PR #${event.number}`}
-        {event.state === 'open' && ' · 未合併'}
+      <div className="content-panel__top">
+        <div className="content-panel__type">
+          {event.type === 'decision' ? '決策' : `PR #${event.number}`}
+          {event.state === 'open' && ' · 未合併'}
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            className="content-panel__close"
+            aria-label="關閉詳細資料"
+            title="關閉（Esc）"
+            onClick={onClose}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
       </div>
       <h2>{event.title}</h2>
       <div className="content-panel__facts">

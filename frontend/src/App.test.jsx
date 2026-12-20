@@ -37,6 +37,7 @@ it('shows the configured repository, original sources and warnings across a fail
     'href', 'https://github.com/sample/project',
   )
   expect(screen.getByRole('button', { name: /PR #28/ })).toHaveTextContent('未合併')
+  fireEvent.click(screen.getByRole('button', { name: /PR #28/ }))
   expect(screen.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', timeline.pull_requests[0].url)
   fireEvent.click(screen.getByRole('button', { name: /Select DB/ }))
   expect(screen.getByText(/Shared transactions/)).toBeInTheDocument()
@@ -50,6 +51,49 @@ it('shows the configured repository, original sources and warnings across a fail
   expect(await screen.findByRole('alert')).toHaveTextContent('GitHub rate limit reached')
   expect(screen.getByRole('button', { name: /Select DB/ })).toHaveAttribute('aria-pressed', 'true')
   expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/timeline', '/api/timeline?refresh=1'])
+})
+
+it('opens the detail panel for a clicked card and closes it with the button or Esc', async () => {
+  fetch.mockResolvedValueOnce(Response.json(timeline))
+  const { container } = render(<App />)
+  const card = await screen.findByRole('button', { name: /Select DB/ })
+  const grid = container.querySelector('.workspace__grid')
+
+  // Nothing is selected on load, so the board has the full width.
+  expect(screen.queryByRole('complementary', { name: '詳細資料' })).not.toBeInTheDocument()
+  expect(grid).not.toHaveClass('workspace__grid--detail-open')
+  expect(card).toHaveAttribute('aria-pressed', 'false')
+
+  fireEvent.click(card)
+  expect(screen.getByRole('complementary', { name: '詳細資料' })).toHaveTextContent('Shared transactions')
+  expect(screen.getByRole('heading', { name: '關聯狀態' })).toBeInTheDocument()
+  expect(grid).toHaveClass('workspace__grid--detail-open')
+
+  fireEvent.click(screen.getByRole('button', { name: '關閉詳細資料' }))
+  expect(screen.queryByRole('complementary', { name: '詳細資料' })).not.toBeInTheDocument()
+  expect(grid).not.toHaveClass('workspace__grid--detail-open')
+  expect(card).toHaveAttribute('aria-pressed', 'false')
+  expect(card).toHaveFocus()
+
+  fireEvent.click(card)
+  fireEvent.keyDown(card, { key: 'Escape' })
+  expect(screen.queryByRole('complementary', { name: '詳細資料' })).not.toBeInTheDocument()
+})
+
+it('keeps the detail panel open when Esc is pressed in a text field, and closes it when the card is filtered out', async () => {
+  fetch.mockResolvedValueOnce(Response.json(timeline))
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: /Select DB/ }))
+  const search = screen.getByRole('searchbox')
+
+  fireEvent.keyDown(search, { key: 'Escape' })
+  expect(screen.getByRole('complementary', { name: '詳細資料' })).toBeInTheDocument()
+
+  fireEvent.change(search, { target: { value: 'First tables' } })
+  expect(screen.queryByRole('complementary', { name: '詳細資料' })).not.toBeInTheDocument()
+  fireEvent.change(search, { target: { value: '' } })
+  expect(screen.queryByRole('complementary', { name: '詳細資料' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Select DB/ })).toHaveAttribute('aria-pressed', 'false')
 })
 
 it('lets a slow import finish and uses the cache on each poll (F1, F10)', async () => {
@@ -83,7 +127,8 @@ it('creates a link by keyboard to a PR hidden by the board filter', async () => 
   render(<App />)
 
   await user.type(screen.getByRole('searchbox', { name: '搜尋時間軸' }), 'Select DB')
-  await user.click(await screen.findByRole('button', { name: '搜尋並連結PR' }))
+  await user.click(await screen.findByRole('button', { name: /Select DB/ }))
+  await user.click(screen.getByRole('button', { name: '搜尋並連結PR' }))
   const search = screen.getByRole('searchbox', { name: '搜尋要連結的PR' })
   expect(search).toHaveFocus()
   await user.keyboard('#28')
@@ -125,6 +170,7 @@ it('finds decisions by rationale from a PR and omits active pairs', async () => 
   }))
   render(<App />)
   await user.click(await screen.findByRole('button', { name: 'PR', exact: true }))
+  await user.click(screen.getByRole('button', { name: /First tables/ }))
   await user.click(screen.getByRole('button', { name: '搜尋並連結決策' }))
   await user.type(screen.getByRole('searchbox', { name: '搜尋要連結的決策' }), 'shared transactions')
   const results = within(screen.getByRole('list', { name: '可連結的決策' }))
@@ -136,6 +182,24 @@ it('finds decisions by rationale from a PR and omits active pairs', async () => 
   await user.keyboard('{Escape}')
   expect(screen.getByRole('button', { name: '搜尋並連結決策' })).toHaveFocus()
   expect(fetch).toHaveBeenCalledTimes(1)
+
+  // Esc closes one layer at a time. From a result, which is not a text field, it
+  // closes the picker, returns focus to its button and leaves the detail panel open.
+  await user.click(screen.getByRole('button', { name: '搜尋並連結決策' }))
+  within(screen.getByRole('list', { name: '可連結的決策' })).getByRole('button').focus()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('list', { name: '可連結的決策' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '搜尋並連結決策' })).toHaveFocus()
+  expect(screen.getByRole('complementary', { name: '詳細資料' })).toBeInTheDocument()
+
+  // From the picker's own button, Esc closes the open picker before the panel.
+  await user.keyboard('{Enter}')
+  screen.getByRole('button', { name: '關閉關聯選擇器' }).focus()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('list', { name: '可連結的決策' })).not.toBeInTheDocument()
+  expect(screen.getByRole('complementary', { name: '詳細資料' })).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('complementary', { name: '詳細資料' })).not.toBeInTheDocument()
 })
 
 it('preserves the comment and blocks creation if another teammate links the pair during refresh', async () => {
@@ -143,7 +207,8 @@ it('preserves the comment and blocks creation if another teammate links the pair
   window.localStorage.setItem('project-trace.actor', 'Alice')
   fetch.mockResolvedValueOnce(Response.json(timeline))
   render(<App />)
-  await user.click(await screen.findByRole('button', { name: '搜尋並連結決策' }))
+  await user.click(await screen.findByRole('button', { name: /First tables/ }))
+  await user.click(screen.getByRole('button', { name: '搜尋並連結決策' }))
   await user.click(within(screen.getByRole('list', { name: '可連結的決策' })).getByRole('button'))
   const comment = screen.getByLabelText('備註（選填）')
   await user.type(comment, 'draft comment')
@@ -177,6 +242,7 @@ it.each([28, 29])('refreshes a completed request without closing the new picker 
   render(<App />)
 
   await user.click(await screen.findByRole('button', { name: '決策', exact: true }))
+  await user.click(screen.getByRole('button', { name: /Select DB/ }))
   await user.click(screen.getByRole('button', { name: '搜尋並連結PR' }))
   const selectTarget = (number) => user.click(within(screen.getByRole('list', { name: '可連結的PR' }))
     .getByRole('button', { name: new RegExp(`#${number} `) }))
@@ -210,7 +276,8 @@ it('asks for a name before opening the picker', async () => {
   const user = userEvent.setup()
   fetch.mockResolvedValueOnce(Response.json(timeline))
   render(<App />)
-  await user.click(await screen.findByRole('button', { name: '搜尋並連結決策' }))
+  await user.click(await screen.findByRole('button', { name: /First tables/ }))
+  await user.click(screen.getByRole('button', { name: '搜尋並連結決策' }))
   expect(screen.getByLabelText('你的名字')).toHaveFocus()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

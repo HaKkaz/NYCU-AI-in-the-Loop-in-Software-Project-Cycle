@@ -355,15 +355,24 @@ summary {
 
 /* Keep the selected PR and its actions beside a long list of live results. */
 .timeline-pane,
-.detail-column {
+.detail-column__scroll {
   max-height: max(500px, 100vh - 110px);
   overflow: auto;
 }
 
+/* The board has the full width until a card is selected. The detail panel then
+   slides in from the right and pushes the board over instead of covering it,
+   so the cards the selection is linked to stay in view. */
 .workspace__grid {
+  --detail-width: clamp(330px, 30vw, 400px);
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.65fr);
+  grid-template-columns: minmax(0, 1fr) 0px;
   min-height: 500px;
+  transition: grid-template-columns 220ms ease;
+}
+
+.workspace__grid--detail-open {
+  grid-template-columns: minmax(0, 1fr) var(--detail-width);
 }
 
 .timeline-pane {
@@ -371,7 +380,6 @@ summary {
   min-width: 0;
   flex-direction: column;
   padding: 26px 30px 34px;
-  border-right: 1px solid var(--line);
 }
 
 .event-card {
@@ -476,34 +484,34 @@ summary {
   background: #faf9f4;
 }
 
-.content-panel--empty {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  color: var(--muted);
-  text-align: center;
+.content-panel__top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.content-panel__empty-icon {
+.content-panel__close {
   display: grid;
-  width: 48px;
-  height: 48px;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
   place-items: center;
+  /* Sit in the padding so the type label keeps its place on the first line. */
+  margin: -8px -10px -8px 0;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
-  font-size: 22px;
+  color: var(--muted);
+  background: var(--paper);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.content-panel--empty h2 {
-  margin: 16px 0 4px;
+.content-panel__close:hover {
   color: var(--ink);
-  font-family: 'Manrope', sans-serif;
-}
-
-.content-panel--empty p {
-  max-width: 260px;
-  margin: 0;
-  line-height: 1.5;
+  background: #f1efe8;
 }
 
 .content-panel h2 {
@@ -705,17 +713,10 @@ summary {
     min-width: 0;
   }
 
-  .workspace__grid {
+  /* Too narrow for two panes: the detail panel opens below the board. */
+  .workspace__grid,
+  .workspace__grid--detail-open {
     grid-template-columns: 1fr;
-  }
-
-  .timeline-pane {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .content-panel {
-    min-height: 360px;
   }
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import IdentityInput from './links/IdentityInput.jsx'
 import LinkBoard from './links/LinkBoard.jsx'
 import LinkPicker from './links/LinkPicker.jsx'
@@ -30,6 +30,9 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState(null)
+  // Pulling a line selects its card without opening the detail panel: the panel
+  // takes width from the board, and the board must not move under a drag.
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [pickerSourceId, setPickerSourceId] = useState(null)
   const [actor, setActor] = useActor()
 
@@ -40,22 +43,46 @@ export default function App() {
     })
   }, [activeFilter, events, query])
 
-  useEffect(() => {
-    if (filteredEvents.length === 0) {
-      setSelectedId(null)
-      setPickerSourceId(null)
-      return
-    }
+  const closeDetail = useCallback(() => {
+    // The close button leaves the page with the panel, so hand focus back to the card.
+    document.querySelector('.event-card--selected')?.focus({ preventScroll: true })
+    setSelectedId(null)
+    setIsDetailOpen(false)
+    setPickerSourceId(null)
+  }, [])
 
-    if (!filteredEvents.some((event) => event.id === selectedId)) {
-      setSelectedId(filteredEvents[0].id)
+  // A card the search or filter has hidden cannot stay selected.
+  useEffect(() => {
+    if (selectedId !== null && !filteredEvents.some((event) => event.id === selectedId)) {
+      setSelectedId(null)
+      setIsDetailOpen(false)
       setPickerSourceId(null)
     }
   }, [filteredEvents, selectedId])
 
   const selectedEvent =
     filteredEvents.find((event) => event.id === selectedId) ?? null
-  const pickerOpen = selectedEvent !== null && pickerSourceId === selectedId
+  const detailEvent = isDetailOpen ? selectedEvent : null
+  // The link picker lives in the detail panel, so it is only open while the panel is.
+  const pickerOpen = detailEvent !== null && pickerSourceId === selectedId
+
+  // Esc closes one layer at a time. A text field, a link composer and the link
+  // picker's list handle the key themselves. Otherwise an open link picker
+  // closes first, and then the selection clears.
+  // The listener runs in the capture phase, before any handler inside the page
+  // has closed its own layer, so the page still looks the way the key found it.
+  useEffect(() => {
+    if (selectedId === null) return undefined
+    const ownEscape = 'input, textarea, select, [role="dialog"], .link-picker__options'
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape' || event.isComposing) return
+      if (event.target.closest?.(ownEscape)) return
+      if (pickerOpen) setPickerSourceId(null)
+      else closeDetail()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [selectedId, pickerOpen, closeDetail])
   const decisionCount = events.filter((event) => event.type === 'decision').length
   const pullRequestCount = events.filter(
     (event) => event.type === 'pull_request',
@@ -163,7 +190,7 @@ export default function App() {
             </div>
           )}
 
-          <div className="workspace__grid">
+          <div className={`workspace__grid${detailEvent ? ' workspace__grid--detail-open' : ''}`}>
             <div className="timeline-pane">
               {isLoading ? (
                 <div className="loading-state" role="status">
@@ -180,6 +207,7 @@ export default function App() {
                     setPickerSourceId(null)
                     setSelectedId(id)
                   }}
+                  onOpenDetail={() => setIsDetailOpen(true)}
                   pickerOpen={pickerOpen}
                   actor={actor}
                   onChanged={reloadLinks}
@@ -187,28 +215,30 @@ export default function App() {
                 />
               )}
             </div>
-            <div className="detail-column" key={selectedId}>
-              <ContentPanel event={selectedEvent}>
-                {selectedEvent && (
-                  <LinkPicker
-                    source={selectedEvent}
+            {detailEvent && (
+              <div className="detail-column">
+                <div className="detail-column__scroll" key={detailEvent.id}>
+                  <ContentPanel event={detailEvent} onClose={closeDetail}>
+                    <LinkPicker
+                      source={detailEvent}
+                      events={events}
+                      actor={actor}
+                      open={pickerOpen}
+                      onOpen={() => setPickerSourceId(selectedId)}
+                      onClose={() => setPickerSourceId((current) => current === selectedId ? null : current)}
+                      onChanged={reloadLinks}
+                      onNeedActor={() => document.getElementById('identity-name')?.focus()}
+                    />
+                  </ContentPanel>
+                  <LinkStatus
+                    event={detailEvent}
                     events={events}
                     actor={actor}
-                    open={pickerOpen}
-                    onOpen={() => setPickerSourceId(selectedId)}
-                    onClose={() => setPickerSourceId((current) => current === selectedId ? null : current)}
                     onChanged={reloadLinks}
-                    onNeedActor={() => document.getElementById('identity-name')?.focus()}
                   />
-                )}
-              </ContentPanel>
-              <LinkStatus
-                event={selectedEvent}
-                events={events}
-                actor={actor}
-                onChanged={reloadLinks}
-              />
-            </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </main>

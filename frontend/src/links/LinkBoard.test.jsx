@@ -78,7 +78,8 @@ describe('LinkBoard (F4)', () => {
   it('lists pull requests and decisions side by side and reports selection', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
-    renderBoard({ onSelect })
+    const onOpenDetail = vi.fn()
+    renderBoard({ onSelect, onOpenDetail })
 
     const pullRequests = within(screen.getByRole('list', { name: 'Pull requests' }))
     expect(pullRequests.getAllByRole('listitem')).toHaveLength(2)
@@ -88,6 +89,7 @@ describe('LinkBoard (F4)', () => {
 
     await user.click(screen.getByRole('button', { name: /database uses sqlite/i }))
     expect(onSelect).toHaveBeenCalledWith(DECISION_ID)
+    expect(onOpenDetail).toHaveBeenCalledWith(DECISION_ID)
   })
 
   it('shows an empty state when filters match nothing', () => {
@@ -100,15 +102,18 @@ describe('LinkBoard (F4)', () => {
     const user = userEvent.setup()
     const onChanged = vi.fn()
     const onSelect = vi.fn()
+    const onOpenDetail = vi.fn()
     fetch.mockResolvedValueOnce({
       ok: true,
       status: 201,
       json: () => Promise.resolve({ id: 9, status: 'pending' }),
     })
-    renderBoard({ onChanged, onSelect })
+    renderBoard({ onChanged, onSelect, onOpenDetail })
 
     pullLine('Database uses SQLite', 'Add versioned SQLite migrations')
     expect(onSelect).toHaveBeenCalledWith(DECISION_ID)
+    // The detail panel would resize the board under the line being pulled.
+    expect(onOpenDetail).not.toHaveBeenCalled()
     expect(nodeFor('Add versioned SQLite migrations')).toHaveAttribute('data-drop', 'hover')
     expect(nodeFor('Add the link store')).toHaveAttribute('data-drop', 'ok')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

@@ -52,7 +52,7 @@ function popoverPosition(layout, anchorId, anchorType) {
 }
 
 function hintText({ canLink, actor, drag, draft, notice }) {
-  if (!canLink) return '可從詳細資料搜尋並建立關聯，或切回「全部」拉線。'
+  if (!canLink) return '點一張卡片，可從詳細資料搜尋並建立關聯，或切回「全部」拉線。'
   if (!actor) return '先在頁面上方輸入你的名字，才能拉線建立關聯。'
   if (drag) {
     return drag.hoverId
@@ -60,7 +60,10 @@ function hintText({ canLink, actor, drag, draft, notice }) {
       : '拉到另一邊用虛線框起來的卡片上。已經連上的不會再框起來。'
   }
   if (draft) return '線已經拉好了：在跳出的小視窗按 Enter 就完成，不想連就按 Esc。'
-  return notice ?? '從卡片邊上的圓點按住，拉一條線到另一邊的圓點，就能建立關聯。'
+  return (
+    notice ??
+    '點一張卡片可以看原文和關聯狀態。從卡片邊上的圓點按住，拉一條線到另一邊的圓點，就能建立關聯。'
+  )
 }
 
 // F4 — pull requests on the left, decisions on the right. A link is made by
@@ -73,6 +76,7 @@ export default function LinkBoard({
   filter = 'all',
   selectedId,
   onSelect,
+  onOpenDetail,
   pickerOpen = false,
   actor,
   onChanged,
@@ -211,6 +215,13 @@ export default function LinkBoard({
     onSelect(id)
   }
 
+  // Only a click on the card asks for its details. Pulling a line selects the
+  // card too, but must not open a panel that would resize the board mid-drag.
+  function openCard(id) {
+    select(id)
+    onOpenDetail?.(id)
+  }
+
   function startLine(event, pointer) {
     if (pointer.button > 0) return
     pointer.preventDefault()
@@ -306,7 +317,7 @@ export default function LinkBoard({
                         <EventCard
                           event={event}
                           isSelected={event.id === selectedId}
-                          onSelect={select}
+                          onSelect={openCard}
                         >
                           {count > 0 && (
                             <span className="link-count">
