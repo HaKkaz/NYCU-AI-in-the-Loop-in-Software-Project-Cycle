@@ -52,7 +52,7 @@ function popoverPosition(layout, anchorId, anchorType) {
 }
 
 function hintText({ canLink, actor, drag, draft, notice }) {
-  if (!canLink) return '切回「全部」，就能在 PR 和決策之間拉線建立關聯。'
+  if (!canLink) return '可從詳細資料搜尋並建立關聯，或切回「全部」拉線。'
   if (!actor) return '先在頁面上方輸入你的名字，才能拉線建立關聯。'
   if (drag) {
     return drag.hoverId
@@ -73,6 +73,7 @@ export default function LinkBoard({
   filter = 'all',
   selectedId,
   onSelect,
+  pickerOpen = false,
   actor,
   onChanged,
   onNeedActor,
@@ -82,6 +83,14 @@ export default function LinkBoard({
   const [drag, setDrag] = useState(null)
   const [draft, setDraft] = useState(null)
   const [notice, setNotice] = useState(null)
+
+  useEffect(() => {
+    if (pickerOpen) {
+      setDrag(null)
+      setDraft(null)
+      setNotice(null)
+    }
+  }, [pickerOpen])
 
   const columns = COLUMNS.filter((column) => filter === 'all' || filter === column.type)
   const canLink = columns.length === COLUMNS.length
@@ -367,6 +376,7 @@ export default function LinkBoard({
             actor={actor}
             {...popoverPosition(layout, draft.anchorId, byId.get(draft.anchorId)?.type)}
             onCancel={() => setDraft(null)}
+            onChanged={onChanged}
             onCreated={() => {
               const decision = byId.get(draft.decisionId)
               const pullRequest = byId.get(draft.pullRequestId)
@@ -374,7 +384,6 @@ export default function LinkBoard({
               setNotice(
                 `已連上 PR #${pullRequest.number} 和「${decision.title}」。現在是待確認，要由另一位成員確認。`,
               )
-              onChanged()
             }}
           />
         )}

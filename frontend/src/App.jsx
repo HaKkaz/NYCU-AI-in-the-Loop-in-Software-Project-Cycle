@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import IdentityInput from './links/IdentityInput.jsx'
 import LinkBoard from './links/LinkBoard.jsx'
+import LinkPicker from './links/LinkPicker.jsx'
 import LinkStatus from './links/LinkStatus.jsx'
 import { useActor } from './links/identity.js'
 import ContentPanel from './timeline/ContentPanel.jsx'
+import { matchesEventQuery } from './timeline/eventSearch.js'
 import { useTimeline } from './timeline/useTimeline.js'
 
 const filters = [
@@ -28,34 +30,32 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState(null)
+  const [pickerSourceId, setPickerSourceId] = useState(null)
   const [actor, setActor] = useActor()
 
   const filteredEvents = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase()
     return events.filter((event) => {
       const matchesType = activeFilter === 'all' || event.type === activeFilter
-      const matchesQuery =
-        normalizedQuery.length === 0 ||
-        `${event.number ? '#' + event.number : ''} ${event.title} ${event.summary} ${event.why ?? ''} ${event.author}`
-          .toLocaleLowerCase()
-          .includes(normalizedQuery)
-      return matchesType && matchesQuery
+      return matchesType && matchesEventQuery(event, query)
     })
   }, [activeFilter, events, query])
 
   useEffect(() => {
     if (filteredEvents.length === 0) {
       setSelectedId(null)
+      setPickerSourceId(null)
       return
     }
 
     if (!filteredEvents.some((event) => event.id === selectedId)) {
       setSelectedId(filteredEvents[0].id)
+      setPickerSourceId(null)
     }
   }, [filteredEvents, selectedId])
 
   const selectedEvent =
     filteredEvents.find((event) => event.id === selectedId) ?? null
+  const pickerOpen = selectedEvent !== null && pickerSourceId === selectedId
   const decisionCount = events.filter((event) => event.type === 'decision').length
   const pullRequestCount = events.filter(
     (event) => event.type === 'pull_request',
@@ -176,7 +176,11 @@ export default function App() {
                   allEvents={events}
                   filter={activeFilter}
                   selectedId={selectedId}
-                  onSelect={setSelectedId}
+                  onSelect={(id) => {
+                    setPickerSourceId(null)
+                    setSelectedId(id)
+                  }}
+                  pickerOpen={pickerOpen}
                   actor={actor}
                   onChanged={reloadLinks}
                   onNeedActor={() => document.getElementById('identity-name')?.focus()}
@@ -184,7 +188,20 @@ export default function App() {
               )}
             </div>
             <div className="detail-column" key={selectedId}>
-              <ContentPanel event={selectedEvent} />
+              <ContentPanel event={selectedEvent}>
+                {selectedEvent && (
+                  <LinkPicker
+                    source={selectedEvent}
+                    events={events}
+                    actor={actor}
+                    open={pickerOpen}
+                    onOpen={() => setPickerSourceId(selectedId)}
+                    onClose={() => setPickerSourceId((current) => current === selectedId ? null : current)}
+                    onChanged={reloadLinks}
+                    onNeedActor={() => document.getElementById('identity-name')?.focus()}
+                  />
+                )}
+              </ContentPanel>
               <LinkStatus
                 event={selectedEvent}
                 events={events}

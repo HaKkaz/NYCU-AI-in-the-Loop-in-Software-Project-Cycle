@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LinkBoard from './LinkBoard.jsx'
@@ -195,6 +195,46 @@ describe('LinkBoard (F4)', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('dismisses an unfinished line composer when the detail picker opens', () => {
+    const events = buildEvents()
+    const props = { events, selectedId: DECISION_ID, actor: 'Sam', onSelect: vi.fn(), onChanged: vi.fn() }
+    const { rerender } = render(<LinkBoard {...props} />)
+
+    pullLine('Database uses SQLite', 'Add versioned SQLite migrations')
+    fireEvent.pointerUp(window)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    rerender(<LinkBoard {...props} pickerOpen />)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('refreshes links without closing a newer line composer after an older submission completes', async () => {
+    const user = userEvent.setup()
+    const onChanged = vi.fn()
+    let finishFirstRequest
+    fetch.mockReturnValueOnce(new Promise(resolve => { finishFirstRequest = resolve }))
+    renderBoard({ onChanged })
+
+    pullLine('Database uses SQLite', 'Add versioned SQLite migrations')
+    fireEvent.pointerUp(window)
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '建立關聯' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '取消' }))
+
+    pullLine('Database uses SQLite', 'Add the link store')
+    fireEvent.pointerUp(window)
+    await user.type(screen.getByLabelText('備註（選填）'), 'Second comment')
+    await act(async () => finishFirstRequest({
+      ok: true, status: 201,
+      json: () => Promise.resolve({ id: 9, status: 'pending' }),
+    }))
+
+    expect(onChanged).toHaveBeenCalledOnce()
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByText('PR #22')).toBeInTheDocument()
+    expect(dialog.getByLabelText('備註（選填）')).toHaveValue('Second comment')
   })
 
   it('shows one list and no dots when a type filter hides the other side', () => {

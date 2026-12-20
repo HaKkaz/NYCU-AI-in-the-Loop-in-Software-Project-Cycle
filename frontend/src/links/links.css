@@ -380,6 +380,28 @@
   border-bottom: 1px solid #c9d0ca;
 }
 
+.link-composer[data-placement='inline'] {
+  position: static;
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.link-composer[data-placement='inline']::before {
+  display: none;
+}
+
+.link-composer[data-placement='inline'] h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.link-composer[data-placement='inline'] .link-composer__actions {
+  flex-wrap: wrap;
+}
+
 .link-composer h2 {
   margin: 0 0 14px;
   font-family: 'Manrope', sans-serif;
@@ -466,6 +488,75 @@
   margin-right: auto;
   color: var(--muted);
   font-size: 11px;
+}
+
+.link-picker {
+  margin: 16px 0 20px;
+}
+
+.link-picker__toggle {
+  width: 100%;
+}
+
+.link-picker__options {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.link-picker__search {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.link-picker__search input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+}
+
+.link-picker__results {
+  display: grid;
+  gap: 6px;
+  max-height: 250px;
+  overflow: auto;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+}
+
+.link-picker__results button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.link-picker__results button:hover,
+.link-picker__results button:focus-visible {
+  border-color: var(--green);
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.link-picker__results small,
+.link-picker__notice {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 /* Link status (F5–F9): third area of the screen (spec §11) */

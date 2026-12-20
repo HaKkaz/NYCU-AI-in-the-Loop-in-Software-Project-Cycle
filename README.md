@@ -47,6 +47,8 @@ Use Python 3.11+ and Node.js 20.19+ or 22.12+. Run the migration again when upgr
 
 3. Open <http://localhost:5173> in a regular and a private browser window. In the first window enter one name, pull a line from the dot on a decision card to a PR card, and press Enter in the box that opens. In the second enter another name, select the same record and confirm or dispute the pending link. Both sessions read and write the same SQLite file.
 
+   You can also select a decision or PR, choose **搜尋並連結PR** or **搜尋並連結決策** in its details, and search the opposite kind of record independently of the board filter. Enter `#15`, for example, to find PR 15 by its exact number. Select the target and confirm the pair in the same composer. The picker supports Tab and Enter, excludes already linked pairs, and Esc returns to the previous step.
+
 For isolated UI work without a server, `VITE_USE_MOCK_API=true` uses a tab-local mock. Keep that flag off to share links, including in the offline demo.
 
 ## Run backend migrations and tests

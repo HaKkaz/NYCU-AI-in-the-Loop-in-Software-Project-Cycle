@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createLink } from '../api/links.js'
 import { statusLabel } from './status.js'
 import './links.css'
@@ -14,12 +14,22 @@ export default function LinkComposer({
   actor,
   onCancel,
   onCreated,
+  onChanged,
   placement = 'below',
   style,
 }) {
   const [comment, setComment] = useState('')
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const titleId = useId()
+  const sessionRef = useRef(null)
+
+  // A cancelled composer can be replaced before its POST finishes. Give each
+  // mounted pair a separate session, so only its own completion can close it.
+  useLayoutEffect(() => {
+    sessionRef.current = {}
+    return () => { sessionRef.current = null }
+  }, [request.decisionId, request.pullRequestId])
 
   const decision = events.find(
     (event) => event.type === 'decision' && event.id === request.decisionId,
@@ -36,6 +46,8 @@ export default function LinkComposer({
     event.preventDefault()
     if (!canSubmit) return
 
+    const session = sessionRef.current
+
     setIsSubmitting(true)
     setError(null)
     try {
@@ -45,8 +57,12 @@ export default function LinkComposer({
         actor,
         comment,
       })
-      onCreated(link)
+      // The server may have saved the link even if the form has since closed.
+      // Always reload shared data. Only the submitted session can close its form.
+      onChanged?.()
+      if (sessionRef.current === session) onCreated(link)
     } catch (nextError) {
+      if (sessionRef.current !== session) return
       setError(nextError.message || '建立關聯失敗，請再試一次。')
       setIsSubmitting(false)
     }
@@ -65,7 +81,7 @@ export default function LinkComposer({
     <div
       className="link-composer"
       role="dialog"
-      aria-labelledby="link-composer-title"
+      aria-labelledby={titleId}
       data-placement={placement}
       style={style}
       onKeyDown={(event) => {
@@ -73,11 +89,11 @@ export default function LinkComposer({
       }}
     >
       <form onSubmit={handleSubmit}>
-        <h2 id="link-composer-title">建立關聯</h2>
+        <h2 id={titleId}>建立關聯</h2>
 
         {!decision || !pullRequest ? (
           <p className="link-composer__error" role="alert">
-            找不到這個決策或 PR，可能在同步後被移除了。請關閉後重新拉線。
+            找不到這個決策或 PR，可能在同步後被移除了。請取消後重新選擇。
           </p>
         ) : (
           <>

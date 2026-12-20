@@ -110,3 +110,9 @@
 **Why:** A mistaken line should disappear from both screens while preserving who created it and why it was removed. Both endpoints must enforce the same creator and status checks.
 **Alternative rejected:** Deleting the row and its events would discard the review history required by F9.
 **Led by:** Proposed for review in iris2617's implementation draft.
+
+## 2026-12-19 — Search for link targets from the selected record
+**What:** Keep the two-column board and its line gesture. Add a searchable target picker to the selected decision or PR's details. Its search runs across the opposite kind of record independently of the board filters, excludes active pairs and opens the existing confirmation composer. This supports keyboard creation and exact `#number` PR searches.
+**Why:** A user searching for one decision can hide its target PR and be forced to clear the search before linking. A pointer gesture alone also makes linking across distant cards difficult. The picker keeps the selected record and its context in view, with the same pending status, comment and review process.
+**Alternative rejected:** Requiring both endpoints to remain visible in the board or adding a separate link API.
+**Led by:** Proposed for review in u7chi's implementation draft.
