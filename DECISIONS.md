@@ -122,3 +122,9 @@
 **Why:** 林品安 found the screen too crowded. The panel took about a third of the workspace even when nobody was reading it, so the two columns were narrow and the card text wrapped early.
 **Alternative rejected:** A panel or pop-up that covers the board. It would hide the column that holds the cards linked to the selected one.
 **Led by:** 林品安 (HaKkaz)
+
+## 2026-12-21 — Hovering a card previews its links
+**What:** Pointing at a card, or reaching it with Tab, highlights its lines and the cards they lead to, shows the status of each link and fades the rest of the board. When a linked card is scrolled out of sight, its column names that card and its status at the top or bottom edge. Nothing opens and the selection does not change.
+**Why:** 林品安 wanted to see at a glance what a PR or a decision is linked to. Lines stood out only for the selected card, so each check took a click and opened the detail panel. The board also scrolls inside a fixed-height pane, so a linked card was often out of sight, with only its line running off the edge.
+**Alternative rejected:** A list that pops up beside the hovered card. It covers the cards below it and repeats the detail panel's link list. Highlighting without the edge hints was also rejected: links to cards out of sight would show only as lines leaving the screen.
+**Led by:** 林品安 (HaKkaz)

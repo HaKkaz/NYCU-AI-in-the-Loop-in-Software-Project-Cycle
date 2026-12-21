@@ -103,3 +103,52 @@ Plan A did not cover these. The AI chose them while writing the code:
 - When the panel closes, its content disappears at once; it does not slide out.
 - Below 980px the panel is outside the window until the page is scrolled.
 - No second person has used the new layout. u7chi and milktea7654 have not reviewed it.
+
+## Hover preview of a card's links · 2026-12-21
+
+- Tool and model: Claude Code in VS Code, run as an agent in HaKkaz's local clone. Claude Fable 5.2 answered prompts 1 and 2; Claude Opus 5.5 answered prompt 3. It could read and edit the repository, run `npm`, and drive headless Chrome.
+- Used AI: 林品安 (HaKkaz). Human review is pending.
+
+### Prompts
+
+As typed:
+
+1. 「我想對前端進行優化，我希望我可以清楚地看到一個 PR or 一個 Decision 已經連了哪些對應的點，所以我希望當我滑鼠移動到上面的時候，會有一些幫助使用者看清楚的方案。你給我幾個方案讓我選擇。」
+2. 「採用聚焦＋畫面外提示方案，現在開始實作。」
+3. 「開一個新的 branch， commit 這個修改，然後幫我起草文件」
+
+The answer to prompt 1 was a private Claude design canvas with three clickable mock-ups on made-up data: A highlights the hovered card's links and fades the rest, B adds hints at the column edges for linked cards out of sight, and C pops up a list of the links beside the card. HaKkaz took B.
+
+### Produced
+
+- One commit on top of `main`, in `links/LinkBoard.jsx`, `links/links.css` and `links/LinkBoard.test.jsx`. The backend is unchanged.
+- One `DECISIONS.md` entry and the F2 line and v0.8 row in `docs/PRODUCT_SPEC.md`. The AI drafted them; HaKkaz owns the wording.
+
+### Decided by the AI, not yet reviewed one by one
+
+- A card with no link previews nothing and leaves the board as it is.
+- While a card is selected, hovering another one replaces the selection's highlight until the pointer leaves.
+- The preview ends when the pointer leaves the column, not the card, so it does not flicker in the gap between cards.
+- Only keyboard focus previews. A click also leaves focus on the card, and that focus does not keep the board faded.
+- No preview while a line is being pulled or its composer is open, or on touch.
+- The edge hints are display only: they cannot be clicked and screen readers skip them, because the detail panel lists the same links.
+- A card with links keeps room for its status badge, so it no longer grows 4px when the badge appears and pushes the cards below it down. This used to happen on selection; with hover it would happen all the time.
+
+### Changes to teammates' work
+
+- `links.css` is mostly milktea7654's, with lines from u7chi. iris2617 and u7chi have commits in `LinkBoard.jsx` and its test. None of them has seen this change.
+
+### Checks
+
+- `npm test`: 82 passed in 9 files. `npm run build` passed.
+- Ten deliberately broken variants each failed one or two of the eight new tests.
+- Headless Chrome against the Vite dev server at 1440×900 and 900×700: with a made-up timeline of 24 PRs and 10 decisions (140 checks), and with this repository's real data from FastAPI, hovering each of the 31 linked cards (222 checks). It checked that hover, wheel scrolling, Tab, hovering while a card is selected and pulling a line behave as above, and that each edge hint names exactly the linked cards out of sight, inside the visible part of its column. All requests other than GET were blocked, so no link was created.
+
+### Not done, not tested
+
+- Firefox, Safari and touch screens. The pointer and keys were sent by script, not by hand.
+- An edge hint covers part of the cards under it, including the highlighted card.
+- A linked card hidden by the search or a filter is not named in a hint.
+- The unit test checks keyboard preview only for the first Tab: jsdom stops reporting `:focus-visible` after it. Later Tabs were checked in Chrome only.
+- No second person has used the preview. u7chi and milktea7654 have not reviewed it.
+
