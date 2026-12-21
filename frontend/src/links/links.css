@@ -163,6 +163,7 @@
 .link-node .event-card {
   border-color: var(--line);
   background: var(--paper);
+  transition: border-color 160ms ease, background 160ms ease, opacity 160ms ease;
 }
 
 .link-node .event-card:hover {
@@ -190,6 +191,22 @@
   gap: 4px 12px;
 }
 
+/* Preview (F2): pointing at a card, or reaching it with Tab, brings out its
+   links and the cards they go to, and fades the rest of the board. */
+.link-node[data-spot='self'] .event-card,
+.link-node[data-spot='linked'] .event-card {
+  border-color: var(--green);
+}
+
+.link-node[data-spot='self'] .event-card {
+  background: #f1f6f3;
+}
+
+.link-node[data-spot='dim'] .event-card,
+.link-node[data-spot='dim'] .link-dot {
+  opacity: 0.45;
+}
+
 /* While a line is being pulled: dashed = it can end here, filled = it will. */
 .link-node[data-drop='ok'] .event-card {
   border-color: var(--coral);
@@ -213,7 +230,7 @@
   background: var(--paper);
   cursor: crosshair;
   touch-action: none;
-  transition: transform 120ms ease, box-shadow 120ms ease;
+  transition: transform 120ms ease, box-shadow 120ms ease, opacity 160ms ease;
 }
 
 .link-node--pull_request .link-dot {
@@ -271,6 +288,11 @@
   stroke: #b9c1bc;
   stroke-linecap: round;
   stroke-width: 1.5;
+  transition: opacity 160ms ease;
+}
+
+.link-line--dim {
+  opacity: 0.3;
 }
 
 /* Links of the selected card. The dash pattern tells the statuses apart, so
@@ -307,6 +329,73 @@
 
 .link-lines__tip {
   fill: var(--coral);
+}
+
+/* Edge hints (F2): when a previewed link ends on a card that is scrolled out of
+   sight, the column that card is in says so at the edge the line leaves by.
+   The box has no height, so the cards do not move. It sticks to the pane that
+   scrolls the board; --clip is how much of that pane is itself off screen. */
+.link-edge {
+  position: sticky;
+  z-index: 4;
+  display: flex;
+  height: 0;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.link-edge[data-edge='above'] {
+  top: calc(10px + var(--clip, 0px));
+  align-items: flex-start;
+}
+
+.link-edge[data-edge='below'] {
+  bottom: calc(10px + var(--clip, 0px));
+  align-items: flex-end;
+}
+
+.link-edge__hint {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 13px;
+  margin: 0;
+  border: 1px solid var(--green);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 8px 22px rgba(24, 33, 31, 0.16);
+  font-size: 12px;
+}
+
+.link-edge__hint[data-stacked] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.link-edge__hint strong {
+  color: var(--green);
+  white-space: nowrap;
+}
+
+.link-edge__item {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  gap: 5px;
+  align-items: center;
+}
+
+.link-edge__name {
+  min-width: 0;
+  max-width: 24em;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @container link-board (max-width: 700px) {
@@ -683,6 +772,17 @@
 .link-badge--disputed {
   color: #963f2d;
   background: var(--coral-soft);
+}
+
+/* On the board, a card with links holds the place of the status badge it shows
+   when the card at the other end is selected or previewed. The three labels
+   are equally wide, so any of them reserves the right room. */
+.link-badge--reserve {
+  visibility: hidden;
+}
+
+.link-badge--reserve::before {
+  content: '待確認';
 }
 
 .link-history {

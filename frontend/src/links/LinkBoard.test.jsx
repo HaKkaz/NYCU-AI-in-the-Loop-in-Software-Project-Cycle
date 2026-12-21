@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LinkBoard from './LinkBoard.jsx'
@@ -253,5 +253,195 @@ describe('LinkBoard (F4)', () => {
     expect(screen.queryByRole('list', { name: 'Pull requests' })).not.toBeInTheDocument()
     expect(screen.getByRole('list', { name: '決策' })).toBeInTheDocument()
     expect(container.querySelector('.link-dot')).toBeNull()
+  })
+})
+
+// Two decisions and two pull requests, joined one to one:
+// 「Database uses SQLite」 to #15 (pending) and 「CI must pass」 to #22 (confirmed).
+function buildLinkedEvents() {
+  return [
+    ...buildEvents([{ id: '3', prNumber: 15, status: 'pending' }]),
+    {
+      id: 'ci-must-pass',
+      type: 'decision',
+      title: 'CI must pass',
+      summary: '',
+      occurredAt: '2026-11-28T00:00:00Z',
+      author: 'u7chi',
+      linkedPullRequests: [{ id: '4', prNumber: 22, status: 'confirmed' }],
+    },
+  ]
+}
+
+function lineOf(container, linkId) {
+  return container.querySelector(`[data-link-line="${linkId}"]`)
+}
+
+// jsdom has no layout, so the test says how far down the board each dot is,
+// and how far the board has been scrolled up past the top of the window.
+function layOut(board) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function place() {
+    const onBoard = this.closest?.('.link-board') != null
+    const top = (board.dots[this.dataset?.linkDot] ?? 0) - (onBoard ? board.scrolled : 0)
+    return { x: 0, y: top, left: 0, right: 0, top, bottom: top, width: 0, height: 0 }
+  })
+}
+
+describe('LinkBoard preview (F2)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete document.elementFromPoint
+  })
+
+  it('brings out the links of the card under the pointer and fades the rest', async () => {
+    const user = userEvent.setup()
+    const { container } = renderBoard({ events: buildLinkedEvents() })
+
+    await user.hover(screen.getByRole('button', { name: /add versioned sqlite migrations/i }))
+
+    expect(nodeFor('Add versioned SQLite migrations')).toHaveAttribute('data-spot', 'self')
+    expect(nodeFor('Database uses SQLite')).toHaveAttribute('data-spot', 'linked')
+    expect(within(nodeFor('Database uses SQLite')).getByText('待確認')).toBeInTheDocument()
+    expect(nodeFor('Add the link store')).toHaveAttribute('data-spot', 'dim')
+    expect(nodeFor('CI must pass')).toHaveAttribute('data-spot', 'dim')
+    expect(lineOf(container, '3')).toHaveClass('link-line--hot')
+    expect(lineOf(container, '4')).toHaveClass('link-line--dim')
+
+    await user.unhover(screen.getByRole('button', { name: /add versioned sqlite migrations/i }))
+
+    expect(container.querySelector('[data-spot]')).toBeNull()
+    expect(lineOf(container, '3')).not.toHaveClass('link-line--hot')
+    expect(lineOf(container, '4')).not.toHaveClass('link-line--dim')
+    expect(within(nodeFor('Database uses SQLite')).queryByText('待確認')).not.toBeInTheDocument()
+  })
+
+  it('keeps the preview while the pointer crosses from one card to the next', () => {
+    const { container } = renderBoard({ events: buildLinkedEvents() })
+
+    const list = screen.getByRole('list', { name: 'Pull requests' })
+    fireEvent.pointerEnter(nodeFor('Add versioned SQLite migrations'))
+    // Off the card and onto the gap below it, which belongs to the list.
+    fireEvent.pointerLeave(nodeFor('Add versioned SQLite migrations'), { relatedTarget: list })
+    expect(nodeFor('Add versioned SQLite migrations')).toHaveAttribute('data-spot', 'self')
+
+    fireEvent.pointerEnter(nodeFor('Add the link store'))
+    expect(nodeFor('Add the link store')).toHaveAttribute('data-spot', 'self')
+    expect(lineOf(container, '4')).toHaveClass('link-line--hot')
+
+    fireEvent.pointerLeave(list)
+    expect(container.querySelector('[data-spot]')).toBeNull()
+  })
+
+  it('previews over the selected card and gives the selection back afterwards', async () => {
+    const user = userEvent.setup()
+    const { container } = renderBoard({ events: buildLinkedEvents(), selectedId: 'pr:22' })
+    expect(lineOf(container, '4')).toHaveClass('link-line--hot')
+    expect(container.querySelector('[data-spot]')).toBeNull()
+
+    await user.hover(screen.getByRole('button', { name: /database uses sqlite/i }))
+    expect(lineOf(container, '3')).toHaveClass('link-line--hot')
+    expect(lineOf(container, '4')).toHaveClass('link-line--dim')
+    expect(nodeFor('Add the link store')).toHaveAttribute('data-spot', 'dim')
+
+    await user.unhover(screen.getByRole('button', { name: /database uses sqlite/i }))
+    expect(lineOf(container, '4')).toHaveClass('link-line--hot')
+    expect(lineOf(container, '3')).not.toHaveClass('link-line--hot')
+    expect(within(nodeFor('CI must pass')).getByText('已確認')).toBeInTheDocument()
+  })
+
+  it('changes nothing for a card that has no link', async () => {
+    const user = userEvent.setup()
+    const events = buildEvents([{ id: '3', prNumber: 15, status: 'pending' }])
+    const { container } = renderBoard({ events, selectedId: 'pr:15' })
+
+    await user.hover(screen.getByRole('button', { name: /add the link store/i }))
+
+    expect(container.querySelector('[data-spot]')).toBeNull()
+    expect(lineOf(container, '3')).toHaveClass('link-line--hot')
+  })
+
+  it('does not preview under a finger, or while a line is being pulled', () => {
+    const { container } = renderBoard({ events: buildLinkedEvents() })
+
+    fireEvent.pointerEnter(nodeFor('Add versioned SQLite migrations'), { pointerType: 'touch' })
+    expect(container.querySelector('[data-spot]')).toBeNull()
+
+    pullLine('CI must pass', 'Add versioned SQLite migrations')
+    fireEvent.pointerEnter(nodeFor('Add versioned SQLite migrations'), { pointerType: 'mouse' })
+    expect(container.querySelector('[data-spot]')).toBeNull()
+    expect(nodeFor('Add versioned SQLite migrations')).toHaveAttribute('data-drop', 'hover')
+
+    // Dropped away from any card: the line is gone and the pointer is still on the card.
+    document.elementFromPoint = () => null
+    fireEvent.pointerUp(window)
+    expect(nodeFor('Add versioned SQLite migrations')).toHaveAttribute('data-spot', 'self')
+  })
+
+  it('previews the card reached with Tab, but not a card focused by a script', async () => {
+    const user = userEvent.setup()
+    const { container } = renderBoard({ events: buildLinkedEvents() })
+
+    act(() => screen.getByRole('button', { name: /database uses sqlite/i }).focus())
+    expect(container.querySelector('[data-spot]')).toBeNull()
+    act(() => document.activeElement.blur())
+
+    // Only the first Tab is checked: jsdom reports :focus-visible for the first
+    // Tab of a document and not for the ones after it, unlike a browser.
+    await user.tab()
+    expect(screen.getByRole('button', { name: /add the link store/i })).toHaveFocus()
+    expect(nodeFor('Add the link store')).toHaveAttribute('data-spot', 'self')
+    expect(nodeFor('CI must pass')).toHaveAttribute('data-spot', 'linked')
+    expect(nodeFor('Add versioned SQLite migrations')).toHaveAttribute('data-spot', 'dim')
+
+    act(() => document.activeElement.blur())
+    expect(container.querySelector('[data-spot]')).toBeNull()
+  })
+
+  it('names the linked cards that are scrolled out of sight, at the edge they are past', async () => {
+    const user = userEvent.setup()
+    const board = {
+      scrolled: 0,
+      dots: { 'pr:22': 100, 'pr:15': window.innerHeight + 200, [DECISION_ID]: 120, 'ci-must-pass': 300 },
+    }
+    layOut(board)
+    const { container } = renderBoard({ events: buildLinkedEvents() })
+
+    await user.hover(screen.getByRole('button', { name: /database uses sqlite/i }))
+
+    const below = container.querySelector('.link-edge[data-edge="below"]')
+    expect(below).toHaveTextContent('↓ 下方還有 1 個')
+    expect(below).toHaveTextContent('#15')
+    expect(below).toHaveTextContent('待確認')
+    // In the column the hidden card is in, on the far side from the pointer.
+    expect(within(below.closest('.link-column')).getByRole('list', { name: 'Pull requests' })).toBeInTheDocument()
+    expect(container.querySelector('.link-edge[data-edge="above"]')).toBeNull()
+
+    // The board is scrolled until that card has gone past the top of the window.
+    board.scrolled = window.innerHeight + 300
+    fireEvent.scroll(window)
+    await waitFor(() =>
+      expect(container.querySelector('.link-edge[data-edge="above"]')).toHaveTextContent('↑ 上方還有 1 個'),
+    )
+    expect(container.querySelector('.link-edge[data-edge="below"]')).toBeNull()
+
+    // And back to where the card is on screen: nothing to point out.
+    board.scrolled = 400
+    fireEvent.scroll(window)
+    await waitFor(() => expect(container.querySelector('.link-edge')).toBeNull())
+  })
+
+  it('names a hidden decision by its title when a pull request is previewed', async () => {
+    const user = userEvent.setup()
+    layOut({ scrolled: 500, dots: { 'pr:15': 700, [DECISION_ID]: 200 } })
+    const { container } = renderBoard({ events: buildLinkedEvents() })
+
+    await user.hover(screen.getByRole('button', { name: /add versioned sqlite migrations/i }))
+
+    const above = container.querySelector('.link-edge[data-edge="above"]')
+    expect(above).toHaveTextContent('Database uses SQLite')
+    expect(within(above.closest('.link-column')).getByRole('list', { name: '決策' })).toBeInTheDocument()
+
+    await user.unhover(screen.getByRole('button', { name: /add versioned sqlite migrations/i }))
+    expect(container.querySelector('.link-edge')).toBeNull()
   })
 })
