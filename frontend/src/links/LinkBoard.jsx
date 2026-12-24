@@ -17,6 +17,38 @@ const LEGEND = ['confirmed', 'pending', 'disputed']
 const POPOVER = { width: 340, height: 310, gap: 20, inset: 40 }
 
 const EMPTY_LAYOUT = { w: 0, h: 0, popover: 0, nodes: {} }
+const NO_TARGETS = []
+const NO_EDGES = { of: null, above: [], below: [], clipTop: 0, clipBottom: 0 }
+
+function touches(link, id) {
+  return link.decisionId === id || link.pullRequestId === id
+}
+
+// Where on screen a card of this board can be seen: inside every ancestor that
+// scrolls or clips its content, inside the window, and below the sticky top bar.
+// An edge hint sticks to the nearest of those ancestors. `clipTop` and
+// `clipBottom` are how much of that ancestor is itself out of sight, so the
+// hint can stay clear of the hidden part.
+function viewOf(board) {
+  let top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0
+  let bottom = window.innerHeight
+  let port = null
+  for (let element = board.parentElement; element; element = element.parentElement) {
+    const { overflowY } = getComputedStyle(element)
+    if (!overflowY || overflowY === 'visible') continue
+    const box = element.getBoundingClientRect()
+    port ??= box
+    top = Math.max(top, box.top)
+    bottom = Math.min(bottom, box.bottom)
+  }
+  port ??= { top: 0, bottom: window.innerHeight }
+  return {
+    top,
+    bottom,
+    clipTop: Math.round(Math.max(0, top - port.top)),
+    clipBottom: Math.round(Math.max(0, port.bottom - bottom)),
+  }
+}
 
 function curve(from, to) {
   const mid = (from.x + to.x) / 2
@@ -66,6 +98,38 @@ function hintText({ canLink, actor, drag, draft, notice }) {
   )
 }
 
+// The previewed card's links that end on a card scrolled out of sight, at the
+// edge of the column the lines leave by. The status is spelled out (§11).
+// A visual aid only, so it is hidden from assistive technology: the detail
+// panel lists the same links.
+function EdgeHint({ edge, targets, clip, byId }) {
+  if (targets.length === 0) return null
+  // Decision titles are long and get a line each; PR numbers share one line.
+  const stacked = byId.get(targets[0].id).type === 'decision'
+  return (
+    <div className="link-edge" data-edge={edge} style={{ '--clip': `${clip}px` }} aria-hidden="true">
+      <p className="link-edge__hint" data-stacked={stacked || undefined}>
+        <strong>
+          {edge === 'above' ? '↑ 上方' : '↓ 下方'}還有 {targets.length} 個
+        </strong>
+        {targets.map((target) => {
+          const event = byId.get(target.id)
+          return (
+            <span className="link-edge__item" key={target.id}>
+              <span className="link-edge__name">
+                {event.type === 'pull_request' ? `#${event.number}` : event.title}
+              </span>
+              <span className={`link-badge link-badge--${target.status}`}>
+                {statusLabel(target.status)}
+              </span>
+            </span>
+          )
+        })}
+      </p>
+    </div>
+  )
+}
+
 // F4 — pull requests on the left, decisions on the right. A link is made by
 // pulling a line from the dot on one card to a card on the other side.
 // Drag and composer state are keyed by event id, so the 5-second poll re-renders
@@ -87,6 +151,10 @@ export default function LinkBoard({
   const [drag, setDrag] = useState(null)
   const [draft, setDraft] = useState(null)
   const [notice, setNotice] = useState(null)
+  // The card under the pointer, and the card reached with Tab.
+  const [hoverId, setHoverId] = useState(null)
+  const [focusId, setFocusId] = useState(null)
+  const [edges, setEdges] = useState(NO_EDGES)
 
   useEffect(() => {
     if (pickerOpen) {
@@ -145,6 +213,68 @@ export default function LinkBoard({
     for (const list of board.querySelectorAll('.link-column__list')) observer.observe(list)
     return () => observer.disconnect()
   }, [measure, hasBoard, filter])
+
+  // F2 — pointing at a card, or reaching it with Tab, previews its links without
+  // opening the detail panel. Not while a line is being pulled or confirmed:
+  // the board is then showing where that line can go.
+  const peekId = drag || draft || !canLink ? null : (hoverId ?? focusId)
+  const spotTargets = useMemo(() => {
+    if (!peekId || !layout.nodes[peekId]) return NO_TARGETS
+    const targets = links
+      .filter((link) => touches(link, peekId))
+      .map((link) => ({
+        id: link.decisionId === peekId ? link.pullRequestId : link.decisionId,
+        status: link.status,
+      }))
+      .filter((target) => layout.nodes[target.id])
+      .sort((a, b) => layout.nodes[a.id].y - layout.nodes[b.id].y)
+    return targets.length > 0 ? targets : NO_TARGETS
+  }, [links, peekId, layout.nodes])
+  // A card with no link on the board has nothing to preview and changes nothing.
+  const spotId = spotTargets.length > 0 ? peekId : null
+
+  // Which of the previewed links end above or below the part of the board that
+  // is on screen. `layout.nodes` holds each dot's place on the board, so one
+  // scroll costs one look at where the board is.
+  const measureEdges = useCallback(() => {
+    const board = boardRef.current
+    let next = NO_EDGES
+    if (board && spotId) {
+      const view = viewOf(board)
+      const boardTop = board.getBoundingClientRect().top
+      const idsWhere = (isOut) =>
+        spotTargets
+          .filter((target) => isOut(boardTop + layout.nodes[target.id].y))
+          .map((target) => target.id)
+      next = {
+        of: spotId,
+        above: idsWhere((y) => y < view.top),
+        below: idsWhere((y) => y > view.bottom),
+        clipTop: view.clipTop,
+        clipBottom: view.clipBottom,
+      }
+    }
+    setEdges((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next))
+  }, [spotId, spotTargets, layout.nodes])
+
+  useLayoutEffect(measureEdges, [measureEdges])
+
+  useEffect(() => {
+    if (!spotId) return undefined
+    let frame = 0
+    const update = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measureEdges)
+    }
+    // Captured, because the board scrolls inside its pane and scroll events do not bubble.
+    window.addEventListener('scroll', update, { capture: true, passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', update, { capture: true })
+      window.removeEventListener('resize', update)
+    }
+  }, [measureEdges, spotId])
 
   const dragFromId = drag?.fromId ?? null
 
@@ -239,8 +369,14 @@ export default function LinkBoard({
     })
   }
 
-  const selected = byId.get(selectedId)
+  // The previewed card takes the place of the selected one while it is previewed.
+  const litId = spotId ?? selectedId
+  const lit = byId.get(litId)
   const dragFrom = byId.get(dragFromId)
+  const hintsFor = (column, edge) =>
+    spotId && edges.of === spotId && lit.type !== column.type
+      ? spotTargets.filter((target) => edges[edge].includes(target.id))
+      : NO_TARGETS
 
   function dropState(event) {
     if (draft && (draft.decisionId === event.id || draft.pullRequestId === event.id)) return 'hover'
@@ -255,10 +391,10 @@ export default function LinkBoard({
       ...link,
       from: layout.nodes[link.pullRequestId],
       to: layout.nodes[link.decisionId],
-      hot: link.decisionId === selectedId || link.pullRequestId === selectedId,
+      hot: touches(link, litId),
     }))
     .filter((link) => link.from && link.to)
-    // Paint the selected card's links last so they sit on top of the others.
+    // Paint the lit card's links last so they sit on top of the others.
     .sort((a, b) => Number(a.hot) - Number(b.hot))
 
   const dragStart = drag && layout.nodes[drag.fromId]
@@ -291,28 +427,56 @@ export default function LinkBoard({
           const items = events.filter((event) => event.type === column.type)
           return (
             <div className="link-column" key={column.type}>
+              <EdgeHint
+                edge="above"
+                targets={hintsFor(column, 'above')}
+                clip={edges.clipTop}
+                byId={byId}
+              />
               <h3 className="link-column__title">{column.title}</h3>
               {items.length === 0 ? (
                 <p className="link-column__empty">{column.empty}</p>
               ) : (
-                <ol className="link-column__list" aria-label={column.title}>
+                <ol
+                  className="link-column__list"
+                  aria-label={column.title}
+                  // Left on the list, not on the card, so the preview does not
+                  // blink off and on as the pointer crosses the gap between two cards.
+                  onPointerLeave={() => setHoverId(null)}
+                >
                   {items.map((event) => {
                     const isDecision = event.type === 'decision'
                     const count = isDecision
                       ? event.linkedPullRequests.length
                       : links.filter((link) => link.pullRequestId === event.id).length
-                    const toSelected =
-                      selected && selected.type !== event.type
-                        ? linkBetween(selected.id, event.id)
-                        : null
+                    const toLit =
+                      lit && lit.type !== event.type ? linkBetween(lit.id, event.id) : null
                     const linkable = canLink && (isDecision || event.number != null)
+                    const spot = !spotId
+                      ? undefined
+                      : event.id === spotId
+                        ? 'self'
+                        : toLit
+                          ? 'linked'
+                          : 'dim'
 
                     return (
                       <li
                         className={`link-node link-node--${event.type}`}
                         data-link-node={event.id}
                         data-drop={dropState(event)}
+                        data-spot={spot}
                         key={event.id}
+                        // A finger has no hover: it would preview on touch and stay.
+                        onPointerEnter={(pointer) => {
+                          if (pointer.pointerType !== 'touch') setHoverId(event.id)
+                        }}
+                        // A click focuses the card too, but only Tab should preview:
+                        // the preview would otherwise outlast the pointer leaving.
+                        onFocus={(focus) => {
+                          if (focus.target.matches(':focus-visible')) setFocusId(event.id)
+                        }}
+                        onBlur={() => setFocusId(null)}
                       >
                         <EventCard
                           event={event}
@@ -325,10 +489,17 @@ export default function LinkBoard({
                               {count === 1 ? '' : 's'}
                             </span>
                           )}
-                          {toSelected && (
-                            <span className={`link-badge link-badge--${toSelected.status}`}>
-                              {statusLabel(toSelected.status)}
+                          {toLit ? (
+                            <span className={`link-badge link-badge--${toLit.status}`}>
+                              {statusLabel(toLit.status)}
                             </span>
+                          ) : (
+                            // Room for that badge, so a card keeps its height
+                            // when the preview adds and removes it.
+                            canLink &&
+                            count > 0 && (
+                              <span className="link-badge link-badge--reserve" aria-hidden="true" />
+                            )
                           )}
                         </EventCard>
                         {linkable && (
@@ -349,6 +520,12 @@ export default function LinkBoard({
                   })}
                 </ol>
               )}
+              <EdgeHint
+                edge="below"
+                targets={hintsFor(column, 'below')}
+                clip={edges.clipBottom}
+                byId={byId}
+              />
             </div>
           )
         })}
@@ -357,7 +534,9 @@ export default function LinkBoard({
           <svg className="link-lines" aria-hidden="true">
             {drawn.map((link) => (
               <path
-                className={`link-line link-line--${link.status}${link.hot ? ' link-line--hot' : ''}`}
+                className={`link-line link-line--${link.status}${
+                  link.hot ? ' link-line--hot' : spotId ? ' link-line--dim' : ''
+                }`}
                 data-link-line={link.id}
                 d={curve(link.from, link.to)}
                 key={link.id}
